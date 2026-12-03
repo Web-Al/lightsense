@@ -8,7 +8,7 @@
     $features = [
         ['activity', 'Presence detection', 'Lights turn on only when someone is in the room and switch off when they leave.'],
         ['sun', 'Ambient light sensing', 'Skips switching on when daylight is already enough, so you save power.'],
-        ['bolt', 'Energy monitoring', 'A PZEM-004T meter tracks voltage, current and consumption in real time.'],
+        ['bolt', 'Energy monitoring', 'An INA219 current and voltage sensor module tracks bus voltage, current and power in real time.'],
         ['clock', 'Smart schedules', 'A DS3231 real-time clock keeps accurate time for schedule-based rules.'],
         ['wifi', 'Remote dashboard', 'Check status and usage from any browser over Wi-Fi.'],
         ['power', 'Relay control', 'A relay module safely switches one or several lighting circuits.'],
@@ -18,7 +18,7 @@
         ['Controller', 'ESP32', 'Runs the logic that ties every sensor and output together.'],
         ['Sensor', 'Ambient light sensor', 'Measures how bright the room is for smarter switching.'],
         ['Sensor', 'PIR HC-SR501', 'Detects human presence by sensing infrared motion.'],
-        ['Metering', 'PZEM-004T', 'Reads voltage, current, power and energy use.'],
+        ['Metering', 'INA219 sensor module', 'Reads bus voltage, current, power and energy use.'],
         ['Timing', 'DS3231 RTC', 'Keeps precise time so schedules stay accurate.'],
         ['Output', '5V relay module', 'Switches the lighting circuits on and off.'],
         ['Connectivity', 'ESP8266 ESP-01', 'Sends readings to the dashboard over Wi-Fi.'],
@@ -31,7 +31,7 @@
     {{-- Navigation --}}
     <header class="sticky top-0 z-40 border-b border-white/10 bg-ink/90 backdrop-blur">
         <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:px-8">
-            <a href="{{ route('home') }}" aria-label="LightSense home"><x-logo /></a>
+            <x-logo />
 
             <nav class="hidden items-center gap-8 text-sm lg:flex" aria-label="Main">
                 <a href="{{ route('home') }}" class="font-medium text-white">Home</a>
@@ -184,7 +184,7 @@
     <footer class="bg-ink">
         <div class="mx-auto flex max-w-6xl flex-col gap-5 px-5 pb-10 pt-4 text-xs text-white/50 md:flex-row md:items-center md:justify-between md:px-8">
             <div class="flex flex-col gap-4 md:flex-row md:items-center md:gap-10">
-                <a href="{{ route('home') }}" aria-label="LightSense home"><x-logo /></a>
+                <x-logo />
                 <nav class="flex flex-wrap gap-x-5 gap-y-2 md:gap-6" aria-label="Footer">
                     <a href="{{ route('home') }}" class="hover:text-white">Home</a>
                     <a href="#overview" class="hover:text-white">Overview</a>

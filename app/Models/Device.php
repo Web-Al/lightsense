@@ -25,6 +25,11 @@ class Device extends Model
         return $this->hasOne(Reading::class)->latestOfMany('recorded_at');
     }
 
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(Schedule::class);
+    }
+
     // Makes a new secret key. Show it to the admin once, store only its hash.
     public static function newKey(): string
     {
@@ -49,7 +54,9 @@ class Device extends Model
             'mode' => $this->mode,
             'manual_on' => (bool) $this->manual_on,
             'lux_threshold' => (int) $this->lux_threshold,
-            'schedules' => Schedule::orderBy('start_time')->get()->map(fn ($s) => [
+            'schedules' => Schedule::where(function ($q) {
+                $q->whereNull('device_id')->orWhere('device_id', $this->id);
+            })->orderBy('start_time')->get()->map(fn ($s) => [
                 'days' => $s->day_numbers,
                 'start' => substr($s->start_time, 0, 5),
                 'end' => $s->end_time ? substr($s->end_time, 0, 5) : null,

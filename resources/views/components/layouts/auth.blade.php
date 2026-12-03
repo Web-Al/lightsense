@@ -8,9 +8,9 @@
         <div class="relative my-10 max-w-sm lg:my-0">
             <span class="mb-4 inline-block rounded-sm border border-brass/40 bg-brass/10 px-2.5 py-0.5 text-[10px] font-semibold text-brass">{{ $badge }}</span>
             <h1 class="text-3xl font-extrabold leading-tight tracking-tight lg:text-4xl">{{ $heading }}<br><span class="text-brass">{{ $accent }}</span></h1>
-            <p class="mt-4 text-sm text-stone-600">{{ $blurb }}</p>
+            <p class="mt-4 text-sm text-white/70">{{ $blurb }}</p>
         </div>
-        <p class="relative hidden text-[11px] text-stone-500 lg:block">© {{ date('Y') }} LightSense. All rights reserved.</p>
+        <p class="relative hidden text-[11px] text-white/50 lg:block">© {{ date('Y') }} LightSense. All rights reserved.</p>
     </aside>
 
     <main class="-mt-4 rounded-t-2xl bg-white px-6 py-8 text-stone-900 sm:px-10 lg:mt-0 lg:grid lg:place-items-center lg:rounded-none">

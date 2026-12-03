@@ -30,10 +30,8 @@ class ScheduleWindow
 
     private static function inside(array $s, Carbon $at): bool
     {
-        $weekday = $at->dayOfWeekIso; // 1 = Monday ... 7 = Sunday
-
-        // "days" is a list of weekday numbers, 1 = Monday ... 7 = Sunday
-        if (! in_array($weekday, Schedule::parseDays($s['days'] ?? null), true)) {
+        $scheduledDays = Schedule::parseDays($s['days'] ?? null);
+        if (empty($scheduledDays)) {
             return false;
         }
 
@@ -42,14 +40,26 @@ class ScheduleWindow
         $start = $sh * 60 + $sm;
 
         if (empty($s['end'])) {
-            $end = 24 * 60; // "onward" means until the end of the day
+            $end = 24 * 60; // "onward" means until the end of the day (midnight)
         } else {
             [$eh, $em] = array_map('intval', explode(':', $s['end']));
             $end = $eh * 60 + $em;
         }
 
-        return $end > $start
-            ? ($now >= $start && $now < $end)
-            : ($now >= $start || $now < $end); // window that crosses midnight
+        $todayWeekday = $at->dayOfWeekIso; // 1 = Monday ... 7 = Sunday
+        $yesterdayWeekday = $todayWeekday === 1 ? 7 : $todayWeekday - 1;
+
+        if ($end > $start) {
+            // Normal intraday schedule (e.g. 08:00 to 17:00)
+            return in_array($todayWeekday, $scheduledDays, true) && ($now >= $start && $now < $end);
+        }
+
+        // Overnight schedule crossing midnight (e.g. 22:00 to 04:00)
+        // 1) Evening portion that started earlier today:
+        $eveningPart = in_array($todayWeekday, $scheduledDays, true) && ($now >= $start);
+        // 2) Morning portion that started yesterday night:
+        $morningPart = in_array($yesterdayWeekday, $scheduledDays, true) && ($now < $end);
+
+        return $eveningPart || $morningPart;
     }
 }

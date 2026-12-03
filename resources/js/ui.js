@@ -21,7 +21,7 @@ function initializeToasts() {
     }
 
     function scheduleDismissal(toast) {
-        const duration = Number(toast.dataset.toastDuration ?? 6000);
+        const duration = Number(toast.dataset.toastDuration ?? 3000);
         if (!Number.isFinite(duration) || duration <= 0) return;
 
         let remaining = duration;
@@ -51,7 +51,7 @@ function initializeToasts() {
         start();
     }
 
-    function createToast({ type = 'info', title, message, duration = type === 'error' ? 0 : 6000 } = {}) {
+    function createToast({ type = 'info', title, message, duration = 3000 } = {}) {
         const safeType = Object.hasOwn(toastDefaults, type) ? type : 'info';
         const defaults = toastDefaults[safeType];
         const toast = document.createElement('article');
@@ -187,3 +187,99 @@ document.addEventListener('click', (event) => {
         eye.querySelector('[data-eye-off]')?.classList.toggle('hidden', !reveal);
     }
 });
+
+// System confirmation dialog (replaces native browser confirm())
+(() => {
+    function getElements() {
+        const dialog = document.getElementById('ls-confirm-dialog');
+        if (!dialog) return null;
+        return {
+            dialog,
+            title: document.getElementById('ls-confirm-title'),
+            message: document.getElementById('ls-confirm-message'),
+            itemWrap: document.getElementById('ls-confirm-item-wrap'),
+            itemLabel: document.getElementById('ls-confirm-item-label'),
+            item: document.getElementById('ls-confirm-item'),
+            cancel: document.getElementById('ls-confirm-cancel'),
+            accept: document.getElementById('ls-confirm-accept'),
+        };
+    }
+
+    function ask({
+        title = 'Confirm deletion',
+        message = 'This action cannot be undone.',
+        itemLabel = 'Item:',
+        item = '',
+        confirmText = 'Delete',
+        cancelText = 'Cancel',
+    } = {}) {
+        const els = getElements();
+        if (!els || typeof els.dialog.showModal !== 'function') {
+            return Promise.resolve(window.confirm(message));
+        }
+
+        els.title.textContent = title;
+        els.message.textContent = message;
+        els.accept.textContent = confirmText;
+        els.cancel.textContent = cancelText;
+
+        if (item) {
+            els.itemLabel.textContent = itemLabel;
+            els.item.textContent = item;
+            els.itemWrap.classList.remove('hidden');
+        } else {
+            els.itemWrap.classList.add('hidden');
+        }
+
+        return new Promise((resolve) => {
+            let settled = false;
+            const finish = (confirmed) => {
+                if (settled) return;
+                settled = true;
+                els.accept.removeEventListener('click', onAccept);
+                els.cancel.removeEventListener('click', onCancel);
+                els.dialog.removeEventListener('cancel', onCancel);
+                els.dialog.removeEventListener('click', onBackdrop);
+                if (els.dialog.open) els.dialog.close();
+                resolve(confirmed);
+            };
+            const onAccept = () => finish(true);
+            const onCancel = (e) => {
+                if (e?.type === 'cancel') e.preventDefault();
+                finish(false);
+            };
+            const onBackdrop = (e) => {
+                if (e.target === els.dialog) finish(false);
+            };
+
+            els.accept.addEventListener('click', onAccept);
+            els.cancel.addEventListener('click', onCancel);
+            els.dialog.addEventListener('cancel', onCancel);
+            els.dialog.addEventListener('click', onBackdrop);
+
+            els.dialog.showModal();
+            els.cancel.focus();
+        });
+    }
+
+    window.LightSenseConfirm = { ask };
+
+    document.addEventListener('submit', async (event) => {
+        const form = event.target.closest('form[data-confirm]');
+        if (!form || form.dataset.confirmBypass === 'true') return;
+
+        event.preventDefault();
+        const confirmed = await ask({
+            title: form.dataset.confirmTitle || 'Confirm deletion',
+            message: form.dataset.confirm || 'Are you sure you want to delete this item?',
+            itemLabel: form.dataset.confirmItemLabel || 'Item:',
+            item: form.dataset.confirmItem || '',
+            confirmText: form.dataset.confirmButton || 'Delete',
+        });
+
+        if (confirmed) {
+            form.dataset.confirmBypass = 'true';
+            form.submit();
+        }
+    });
+})();

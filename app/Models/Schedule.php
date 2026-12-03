@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 class Schedule extends Model
@@ -10,9 +11,28 @@ class Schedule extends Model
     // Weekday numbers follow ISO: 1 = Monday ... 7 = Sunday
     public const DAY_NAMES = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
 
-    protected $fillable = ['user_id', 'name', 'days', 'start_time', 'end_time', 'enabled'];
+    protected $fillable = ['user_id', 'device_id', 'name', 'days', 'start_time', 'end_time', 'enabled'];
 
     protected $casts = ['enabled' => 'boolean'];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function device(): BelongsTo
+    {
+        return $this->belongsTo(Device::class);
+    }
+
+    public function getIsOvernightAttribute(): bool
+    {
+        if (empty($this->end_time)) {
+            return false;
+        }
+
+        return substr($this->end_time, 0, 5) < substr($this->start_time, 0, 5);
+    }
 
     // Turns "1,2,3" (or an array, or the old words daily/weekdays/weekends) into [1, 2, 3]
     public static function parseDays(string|array|null $days): array
@@ -49,7 +69,10 @@ class Schedule extends Model
         $start = Carbon::parse($this->start_time)->format('g:i A');
 
         if ($this->end_time) {
-            return "$days, $start to " . Carbon::parse($this->end_time)->format('g:i A');
+            $end = Carbon::parse($this->end_time)->format('g:i A');
+            $crosses = $this->is_overnight ? ' (next day)' : '';
+
+            return "$days, $start to $end$crosses";
         }
 
         return "$days, $start onward";

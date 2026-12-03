@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Activity;
 use App\Models\Device;
 use Illuminate\Http\Request;
 
@@ -23,12 +24,26 @@ class DeviceController extends Controller
         $key = Device::newKey();
         $device = Device::create($data + ['api_key_hash' => Device::hashKey($key)]);
 
+        Activity::record(
+            'system',
+            "Added new device '{$device->name}' in {$device->location}" . ($device->area ? " ({$device->area})" : ""),
+            $device->id,
+            action: 'device_added'
+        );
+
         return back()->with('new_key', ['device' => $device->name, 'key' => $key]);
     }
 
     public function update(Request $request, Device $device)
     {
         $device->update($this->validated($request));
+
+        Activity::record(
+            'system',
+            "Updated location and details for device '{$device->name}' in {$device->location}",
+            $device->id,
+            action: 'device_updated'
+        );
 
         return back()->with('success', "{$device->name} was updated.");
     }
@@ -38,14 +53,29 @@ class DeviceController extends Controller
         $key = Device::newKey();
         $device->update(['api_key_hash' => Device::hashKey($key)]);
 
+        Activity::record(
+            'system',
+            "Regenerated API secret key for '{$device->name}' in {$device->location}",
+            $device->id,
+            action: 'key_regenerated'
+        );
+
         return back()->with('new_key', ['device' => $device->name, 'key' => $key]);
     }
 
     public function destroy(Device $device)
     {
+        $name = $device->name;
+        $location = $device->location;
         $device->delete(); // its readings are deleted too
 
-        return back()->with('success', "{$device->name} was deleted.");
+        Activity::record(
+            'system',
+            "Deleted device '{$name}' from {$location}",
+            action: 'device_deleted'
+        );
+
+        return back()->with('success', "{$name} was deleted.");
     }
 
     private function validated(Request $request): array

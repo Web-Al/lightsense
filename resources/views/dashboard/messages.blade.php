@@ -12,7 +12,12 @@
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-semibold">
                         <form method="POST" action="{{ route('messages.read', $m) }}">@csrf @method('PATCH')
                             <button class="min-h-10 px-1 text-left text-stone-400 hover:text-stone-900">{{ $m->read_at ? 'Mark as unread' : 'Mark as read' }}</button></form>
-                        <form method="POST" action="{{ route('messages.destroy', $m) }}" onsubmit="return confirm('Delete this message?')">@csrf @method('DELETE')
+                        <form method="POST" action="{{ route('messages.destroy', $m) }}"
+                              data-confirm="This contact message will be permanently removed."
+                              data-confirm-title="Delete message?"
+                              data-confirm-item-label="Subject:"
+                              data-confirm-item="{{ $m->subject }}"
+                              data-confirm-button="Delete message">@csrf @method('DELETE')
                             <button class="min-h-10 px-1 text-left text-stone-500 hover:text-ember">Delete</button></form>
                     </div>
                 </div>

@@ -12,7 +12,12 @@
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-semibold">
                         <form method="POST" action="{{ route('testimonials.toggle', $t) }}">@csrf @method('PATCH')
                             <button class="min-h-10 px-1 text-left {{ $isPublished ? 'text-stone-400 hover:text-stone-900' : 'text-brass' }}">{{ $isPublished ? 'Hide' : 'Approve and publish' }}</button></form>
-                        <form method="POST" action="{{ route('testimonials.destroy', $t) }}" onsubmit="return confirm('Delete this testimonial?')">@csrf @method('DELETE')
+                        <form method="POST" action="{{ route('testimonials.destroy', $t) }}"
+                              data-confirm="This testimonial will be permanently removed."
+                              data-confirm-title="Delete testimonial?"
+                              data-confirm-item-label="Author:"
+                              data-confirm-item="{{ $t->name }}"
+                              data-confirm-button="Delete testimonial">@csrf @method('DELETE')
                             <button class="min-h-10 px-1 text-left text-stone-500 hover:text-ember">Delete</button></form>
                     </div>
                 </article>

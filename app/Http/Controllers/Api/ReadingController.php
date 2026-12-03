@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Activity;
 use App\Models\Reading;
 use Illuminate\Http\Request;
 
@@ -49,6 +50,9 @@ class ReadingController extends Controller
         }
 
         $now = now();
+        $previousReading = $device->latestReading;
+        $previousLastSeen = $device->last_seen_at;
+
         $rows = array_map(fn ($r) => [
             'device_id' => $device->id,
             'lux' => $r['lux'],
@@ -65,6 +69,25 @@ class ReadingController extends Controller
 
         Reading::insert($rows);
         $device->update(['last_seen_at' => $now]);
+
+        // Detect if device reconnected after a gap (> 3 mins)
+        if ($previousLastSeen && $now->diffInSeconds($previousLastSeen) > 180) {
+            $gap = $now->diffForHumans($previousLastSeen, true);
+            Activity::record('system', "Device '{$device->name}' in {$device->location} reconnected after {$gap}", $device->id, action: 'reconnected');
+        }
+
+        // Detect if light state changed
+        $latest = end($items);
+        if ($previousReading && isset($latest['lights_on']) && (bool)$previousReading->lights_on !== (bool)$latest['lights_on']) {
+            $turnedOn = (bool)$latest['lights_on'];
+            $lux = $latest['lux'] ?? 0;
+            $presence = !empty($latest['presence']) ? ' (presence detected)' : ' (room empty)';
+            $desc = $turnedOn
+                ? "Lights turned ON in {$device->location} at {$lux} lx{$presence}"
+                : "Lights turned OFF in {$device->location}{$presence}";
+
+            Activity::record('lights', $desc, $device->id, action: 'light_state_change');
+        }
 
         // Tell the device whether its settings are out of date
         return response()->json([

@@ -103,8 +103,8 @@
         });
     });
 
-    // Maps inside a closed <details> have no size yet. Fix them when it opens.
-    document.querySelectorAll('details').forEach(function (d) {
+    // Maps inside a closed <details> or <dialog> have no size yet. Fix them when opened.
+    document.querySelectorAll('details, dialog').forEach(function (d) {
         d.addEventListener('toggle', function () {
             d.querySelectorAll('.js-map-picker').forEach(function (p) {
                 if (p._map) p._map.invalidateSize();

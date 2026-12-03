@@ -4,27 +4,27 @@
 <div class="sticky top-0 z-50 border-b border-line bg-ink/90 backdrop-blur">
     <nav class="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
         <x-logo />
-        <div class="hidden items-center gap-6 text-xs text-stone-600 lg:flex">
-            <a href="#top" class="font-semibold text-stone-900">Home</a>
-            <a href="#overview" class="hover:text-stone-900">Overview</a>
-            <a href="#features" class="hover:text-stone-900">Features</a>
-            <a href="#hardware" class="hover:text-stone-900">Hardware</a>
+        <div class="hidden items-center gap-6 text-xs text-white/60 lg:flex">
+            <a href="#top" class="font-semibold text-white">Home</a>
+            <a href="#overview" class="hover:text-white">Overview</a>
+            <a href="#features" class="hover:text-white">Features</a>
+            <a href="#hardware" class="hover:text-white">Hardware</a>
         </div>
         <div class="hidden items-center gap-4 text-xs lg:flex">
             @auth
                 <a href="{{ route('dashboard') }}" class="btn btn-brass !py-1.5 !text-xs">Dashboard</a>
             @else
-                <a href="{{ route('login') }}" class="text-stone-700 hover:text-stone-900">Log in</a>
+                <a href="{{ route('login') }}" class="text-white/80 hover:text-white">Log in</a>
                 <a href="{{ route('register') }}" class="btn btn-brass !py-1.5 !text-xs">Get Started</a>
             @endauth
         </div>
-        <button id="menu-btn" class="grid size-10 place-items-center rounded-sm border border-line lg:hidden" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false">
+        <button id="menu-btn" class="grid size-10 place-items-center rounded-sm border border-line text-white lg:hidden" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false">
             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
     </nav>
-    <div id="mobile-menu" class="hidden flex-col gap-3 border-t border-line px-5 py-4 text-sm text-stone-700 lg:hidden">
-        <a href="#overview">Overview</a><a href="#features">Features</a><a href="#hardware">Hardware</a>
-        @auth <a href="{{ route('dashboard') }}">Dashboard</a> @else <a href="{{ route('login') }}">Log in</a> @endauth
+    <div id="mobile-menu" class="hidden flex-col gap-3 border-t border-line px-5 py-4 text-sm text-white/70 lg:hidden">
+        <a href="#overview" class="hover:text-white">Overview</a><a href="#features" class="hover:text-white">Features</a><a href="#hardware" class="hover:text-white">Hardware</a>
+        @auth <a href="{{ route('dashboard') }}" class="hover:text-white">Dashboard</a> @else <a href="{{ route('login') }}" class="hover:text-white">Log in</a> @endauth
     </div>
 </div>
 
@@ -34,7 +34,7 @@
         <div>
             <p class="metric mb-4 text-xs text-brass">IoT / Arduino / energy-aware lighting</p>
             <h1 class="max-w-xl text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">IoT Based Automatic <span class="text-brass">Light System</span></h1>
-            <p class="mt-5 max-w-md text-sm leading-relaxed text-stone-600">LightSense is an automatic light system that reads room brightness and presence, then switches your lights for you.</p>
+            <p class="mt-5 max-w-md text-sm leading-relaxed text-white/65">LightSense is an automatic light system that reads room brightness and presence, then switches your lights for you.</p>
             <div class="mt-7 flex flex-col gap-3 sm:flex-row">
                 <a href="{{ route('register') }}" class="btn btn-brass">Get Started</a>
                 <a href="#overview" class="btn btn-ghost">See how it works</a>
@@ -125,15 +125,15 @@
     <div class="mx-auto max-w-6xl px-5 pt-16">
         <div class="hero-glow flex flex-col gap-6 border border-line bg-panel p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
             <div class="max-w-md">
-                <h2 class="text-2xl font-bold sm:text-3xl">Ready to stop flipping switches?</h2>
-                <p class="mt-2 text-sm text-stone-600">Set up LightSense and let your lights take care of themselves.</p>
+                <h2 class="text-2xl font-bold sm:text-3xl text-white">Ready to stop flipping switches?</h2>
+                <p class="mt-2 text-sm text-white/65">Set up LightSense and let your lights take care of themselves.</p>
             </div>
             <a href="{{ route('register') }}" class="btn btn-brass self-start sm:self-auto">Get Started</a>
         </div>
 
-        <div class="flex flex-col gap-4 py-8 text-[11px] text-stone-500 md:flex-row md:items-center md:justify-between">
+        <div class="flex flex-col gap-4 py-8 text-[11px] text-white/50 md:flex-row md:items-center md:justify-between">
             <x-logo />
-            <div class="flex flex-wrap gap-x-5 gap-y-2"><a href="#top">Home</a><a href="#overview">Overview</a><a href="#features">Features</a><a href="#hardware">Hardware</a></div>
+            <div class="flex flex-wrap gap-x-5 gap-y-2"><a href="#top" class="hover:text-white">Home</a><a href="#overview" class="hover:text-white">Overview</a><a href="#features" class="hover:text-white">Features</a><a href="#hardware" class="hover:text-white">Hardware</a></div>
             <p class="metric">© {{ date('Y') }} LightSense</p>
         </div>
     </div>

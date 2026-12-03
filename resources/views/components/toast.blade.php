@@ -16,7 +16,7 @@
         }
     }
 
-    if ($errors->any()) {
+    if (isset($errors) && $errors->any()) {
         $toasts[] = [
             'type' => 'error',
             'title' => 'Please check the form',
@@ -29,7 +29,7 @@
 
 <div id="toast-region" aria-label="Notifications" aria-live="polite" aria-relevant="additions text">
     @foreach ($toasts as $toast)
-        <article class="toast-card toast-card--{{ $toast['type'] }}" data-toast data-toast-type="{{ $toast['type'] }}" data-toast-duration="{{ $toast['type'] === 'error' ? 0 : 6000 }}" role="{{ $toast['type'] === 'error' ? 'alert' : 'status' }}">
+        <article class="toast-card toast-card--{{ $toast['type'] }}" data-toast data-toast-type="{{ $toast['type'] }}" data-toast-duration="3000" role="{{ $toast['type'] === 'error' ? 'alert' : 'status' }}">
             <span class="toast-icon" aria-hidden="true">
                 @if ($toast['type'] === 'success')
                     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m4 10 4 4 8-8" /></svg>

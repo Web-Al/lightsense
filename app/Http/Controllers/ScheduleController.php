@@ -2,23 +2,45 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Activity;
+use App\Models\Device;
 use App\Models\Schedule;
 use Illuminate\Http\Request;
 
 class ScheduleController extends Controller
 {
-    // Schedules are shared: everyone sees the same calendar.
-    public function index()
+    // Schedules can be global (all lights) or specific to one light.
+    public function index(Request $request)
     {
-        $schedules = Schedule::orderBy('start_time')->get();
+        $devices = Device::orderBy('location')->get();
+        $selectedDeviceId = $request->filled('device') ? (int) $request->input('device') : null;
 
-        return view('dashboard.schedules', compact('schedules'));
+        $query = Schedule::with('device')->orderBy('start_time');
+        if ($selectedDeviceId) {
+            $query->where(function ($q) use ($selectedDeviceId) {
+                $q->whereNull('device_id')->orWhere('device_id', $selectedDeviceId);
+            });
+        }
+
+        $schedules = $query->get();
+
+        return view('dashboard.schedules', compact('schedules', 'devices', 'selectedDeviceId'));
     }
 
     // store, update, toggle and destroy are protected by the "staff" middleware in routes/web.php
     public function store(Request $request)
     {
-        Schedule::create($this->validated($request) + ['user_id' => $request->user()->id]);
+        $schedule = Schedule::create($this->validated($request) + ['user_id' => $request->user()->id]);
+        $target = $schedule->device ? "for {$schedule->device->location}" : "for all lights";
+        Activity::record('schedule', "Created schedule '{$schedule->name}' {$target}", $schedule->device_id, action: 'created');
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'ok' => true,
+                'schedule' => $schedule->load('device'),
+                'message' => 'Schedule added.',
+            ], 201);
+        }
 
         return back()->with('success', 'Schedule added.');
     }
@@ -26,20 +48,53 @@ class ScheduleController extends Controller
     public function update(Request $request, Schedule $schedule)
     {
         $schedule->update($this->validated($request));
+        $target = $schedule->device ? "for {$schedule->device->location}" : "for all lights";
+        Activity::record('schedule', "Updated schedule '{$schedule->name}' {$target}", $schedule->device_id, action: 'updated');
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'ok' => true,
+                'schedule' => $schedule->load('device'),
+                'message' => 'Schedule saved.',
+            ]);
+        }
 
         return back()->with('success', 'Schedule saved.');
     }
 
-    public function toggle(Schedule $schedule)
+    public function toggle(Request $request, Schedule $schedule)
     {
         $schedule->update(['enabled' => ! $schedule->enabled]);
 
-        return back()->with('success', $schedule->enabled ? 'Schedule turned on.' : 'Schedule turned off.');
+        $msg = $schedule->enabled ? 'Schedule turned on.' : 'Schedule turned off.';
+        Activity::record('schedule', ($schedule->enabled ? 'Enabled' : 'Disabled') . " schedule '{$schedule->name}'", $schedule->device_id, action: 'toggled');
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'ok' => true,
+                'id' => $schedule->id,
+                'enabled' => $schedule->enabled,
+                'message' => $msg,
+            ]);
+        }
+
+        return back()->with('success', $msg);
     }
 
-    public function destroy(Schedule $schedule)
+    public function destroy(Request $request, Schedule $schedule)
     {
+        $name = $schedule->name;
+        $deviceId = $schedule->device_id;
         $schedule->delete();
+
+        Activity::record('schedule', "Deleted schedule '{$name}'", $deviceId, action: 'deleted');
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'Schedule deleted.',
+            ]);
+        }
 
         return back()->with('success', 'Schedule deleted.');
     }
@@ -48,23 +103,19 @@ class ScheduleController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
+            'device_id' => ['nullable', 'exists:devices,id'],
             'days' => ['required', 'array', 'min:1'],
             'days.*' => ['integer', 'between:1,7'],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['nullable', 'date_format:H:i'],
-        ], [
-            'name.required' => 'Give the schedule a name.',
-            'days.required' => 'Choose at least one day.',
-            'days.min' => 'Choose at least one day.',
-            'start_time.required' => 'Choose a start time.',
         ]);
 
         return [
             'name' => $data['name'],
-            'days' => implode(',', Schedule::parseDays($data['days'])),
+            'device_id' => $data['device_id'] ?? null,
+            'days' => implode(',', array_map('intval', $data['days'])),
             'start_time' => $data['start_time'],
             'end_time' => $data['end_time'] ?? null,
-            'enabled' => $request->boolean('enabled'),
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Activity;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -31,6 +32,12 @@ class UserController extends Controller
 
         $user->update($data);
 
+        Activity::record(
+            'system',
+            "Changed role of {$user->name} to {$user->role_label}",
+            action: 'user_role_changed'
+        );
+
         return back()->with('success', "{$user->name} is now {$user->role_label}.");
     }
 
@@ -44,8 +51,15 @@ class UserController extends Controller
             return back()->withErrors(['role' => 'There must be at least one administrator.']);
         }
 
+        $name = $user->name;
         $user->delete();
 
-        return back()->with('success', "{$user->name} was deleted.");
+        Activity::record(
+            'system',
+            "Removed user account '{$name}'",
+            action: 'user_deleted'
+        );
+
+        return back()->with('success', "{$name} was deleted.");
     }
 }

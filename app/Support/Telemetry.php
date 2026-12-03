@@ -11,16 +11,21 @@ use Illuminate\Support\Facades\DB;
 // Turns stored readings into numbers and events for the dashboard pages.
 class Telemetry
 {
-    // kWh used per day since $from. Uses the meter's running total: biggest minus smallest value that day.
-    public static function energyByDay(int $deviceId, Carbon $from): Collection
+    // kWh used per day since $from. If $deviceId is null, sums across all devices for overall system energy.
+    public static function energyByDay(?int $deviceId, Carbon $from): Collection
     {
-        return DB::table('readings')
-            ->selectRaw('DATE(recorded_at) as d, MAX(energy_kwh) - MIN(energy_kwh) as kwh')
-            ->where('device_id', $deviceId)
+        $query = DB::table('readings')
+            ->selectRaw('device_id, DATE(recorded_at) as d, (MAX(energy_kwh) - MIN(energy_kwh)) as kwh')
             ->where('recorded_at', '>=', $from)
-            ->whereNotNull('energy_kwh')
-            ->groupBy('d')
-            ->pluck('kwh', 'd');
+            ->whereNotNull('energy_kwh');
+
+        if ($deviceId !== null) {
+            $query->where('device_id', $deviceId);
+        }
+
+        $rows = $query->groupBy('device_id', 'd')->get();
+
+        return $rows->groupBy('d')->map(fn ($group) => round((float) $group->sum('kwh'), 3));
     }
 
     // Recent things that happened, newest first: [day label, type, text, time]

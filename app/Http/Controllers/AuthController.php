@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Activity;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +24,9 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
+            $user = Auth::user();
+            Activity::record('system', "User {$user->name} signed in", userId: $user->id, action: 'login');
+
             return redirect()->intended(route('dashboard'))->with('success', 'Welcome back.');
         }
 
@@ -58,6 +62,8 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
+        Activity::record('system', "New user {$user->name} registered as {$user->role_label}", userId: $user->id, action: 'register');
+
         $redirect = redirect()->route('dashboard');
 
         return $isFirst
@@ -67,6 +73,11 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $user = Auth::user();
+        if ($user) {
+            Activity::record('system', "User {$user->name} signed out", userId: $user->id, action: 'logout');
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
