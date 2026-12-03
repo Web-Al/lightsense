@@ -69,8 +69,14 @@ class DashboardController extends Controller
             ? Schedule::where(fn ($q) => $q->whereNull('device_id')->orWhere('device_id', $device->id))->orderBy('start_time')->take(3)->get()
             : Schedule::orderBy('start_time')->take(3)->get();
 
-        $activity = Activity::with(['user', 'device'])
-            ->latest()
+        $canViewSystem = auth()->user()?->isStaff() ?? false;
+
+        $activityQuery = Activity::with(['user', 'device'])->latest();
+        if (! $canViewSystem) {
+            $activityQuery->whereIn('type', ['lights', 'schedule']);
+        }
+
+        $activity = $activityQuery
             ->take(5)
             ->get()
             ->map(function ($act) {
@@ -83,7 +89,11 @@ class DashboardController extends Controller
             ->all();
 
         if (empty($activity) && $device) {
-            $activity = collect(Telemetry::events($device, 5))->map(fn ($e) => [$e[2], $e[3]])->all();
+            $activity = collect(Telemetry::events($device, 5))
+                ->when(! $canViewSystem, fn ($items) => $items->filter(fn ($e) => in_array($e[1], ['lights', 'schedule'], true)))
+                ->map(fn ($e) => [$e[2], $e[3]])
+                ->values()
+                ->all();
         }
 
         if (! $device) {
@@ -220,10 +230,14 @@ class DashboardController extends Controller
 
     public function exportActivity(Request $request)
     {
+        $canViewSystem = $request->user()?->isStaff() ?? false;
         $from = $request->filled('from') ? \Illuminate\Support\Carbon::parse($request->input('from'))->startOfDay() : null;
         $to = $request->filled('to') ? \Illuminate\Support\Carbon::parse($request->input('to'))->endOfDay() : null;
 
         $query = Activity::with(['user', 'device'])->latest();
+        if (! $canViewSystem) {
+            $query->whereIn('type', ['lights', 'schedule']);
+        }
         if ($from) {
             $query->where('created_at', '>=', $from);
         }
@@ -264,6 +278,7 @@ class DashboardController extends Controller
 
     public function activity(Request $request)
     {
+        $canViewSystem = $request->user()?->isStaff() ?? false;
         $fromDate = $request->filled('from') ? $request->input('from') : null;
         $toDate = $request->filled('to') ? $request->input('to') : null;
 
@@ -271,6 +286,9 @@ class DashboardController extends Controller
         $to = $toDate ? \Illuminate\Support\Carbon::parse($toDate)->endOfDay() : null;
 
         $query = Activity::with(['user', 'device'])->latest();
+        if (! $canViewSystem) {
+            $query->whereIn('type', ['lights', 'schedule']);
+        }
         if ($from) {
             $query->where('created_at', '>=', $from);
         }
@@ -312,6 +330,9 @@ class DashboardController extends Controller
         if ($device && $includesRecent) {
             $telemetryEvents = Telemetry::events($device, 25);
             foreach ($telemetryEvents as $te) {
+                if (! $canViewSystem && ! in_array($te[1], ['lights', 'schedule'], true)) {
+                    continue;
+                }
                 $events[] = [
                     $te[0],
                     $te[1],
@@ -322,8 +343,10 @@ class DashboardController extends Controller
             }
         }
 
-        $sub = 'Real-time record of schedule updates, manual overrides, sensor triggers, and system actions';
+        $sub = $canViewSystem
+            ? 'Real-time record of schedule updates, manual overrides, sensor triggers, and system actions'
+            : 'Real-time record of schedule updates, manual overrides, and sensor triggers';
 
-        return view('dashboard.activity', compact('events', 'devices', 'sub', 'fromDate', 'toDate'));
+        return view('dashboard.activity', compact('events', 'devices', 'sub', 'fromDate', 'toDate', 'canViewSystem'));
     }
 }

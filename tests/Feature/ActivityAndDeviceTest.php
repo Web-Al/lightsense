@@ -173,4 +173,48 @@ class ActivityAndDeviceTest extends TestCase
             ->postJson(route('dashboard.emergency-shutdown'))
             ->assertStatus(403);
     }
+
+    public function test_viewer_only_sees_lights_and_schedule_activity(): void
+    {
+        Activity::record('lights', 'Lights turned on manually', deviceId: $this->device->id);
+        Activity::record('schedule', 'Created evening schedule', deviceId: $this->device->id);
+        Activity::record('system', 'Secret system login event');
+
+        $viewer = User::factory()->create(['role' => 'viewer']);
+
+        $this->actingAs($viewer)
+            ->get(route('dashboard.activity'))
+            ->assertStatus(200)
+            ->assertSee('Lights turned on manually')
+            ->assertSee('Created evening schedule')
+            ->assertDontSee('Secret system login event')
+            ->assertDontSee('data-filter="system"', false);
+
+        $csvResponse = $this->actingAs($viewer)
+            ->get(route('dashboard.activity.export'))
+            ->assertStatus(200);
+
+        $csv = $csvResponse->streamedContent();
+        $this->assertStringContainsString('Lights turned on manually', $csv);
+        $this->assertStringContainsString('Created evening schedule', $csv);
+        $this->assertStringNotContainsString('Secret system login event', $csv);
+    }
+
+    public function test_admin_and_staff_can_see_system_activity(): void
+    {
+        Activity::record('lights', 'Lights turned on manually', deviceId: $this->device->id);
+        Activity::record('system', 'Admin system audit event');
+
+        $staff = User::factory()->create(['role' => 'staff']);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        foreach ([$staff, $admin] as $user) {
+            $this->actingAs($user)
+                ->get(route('dashboard.activity'))
+                ->assertStatus(200)
+                ->assertSee('Lights turned on manually')
+                ->assertSee('Admin system audit event')
+                ->assertSee('data-filter="system"', false);
+        }
+    }
 }

@@ -1,6 +1,9 @@
 @php
     $dots = ['lights' => 'bg-brand', 'schedule' => 'bg-white/50', 'system' => 'bg-white/25'];
-    $filters = ['all' => 'All', 'lights' => 'Lights', 'schedule' => 'Schedules', 'system' => 'System'];
+    $filters = ['all' => 'All', 'lights' => 'Lights', 'schedule' => 'Schedules'];
+    if ($canViewSystem ?? auth()->user()?->isStaff()) {
+        $filters['system'] = 'System';
+    }
 @endphp
 <x-layouts.dashboard title="Activity" heading="Activity" :sub="$sub">
 

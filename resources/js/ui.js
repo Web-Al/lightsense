@@ -283,3 +283,110 @@ document.addEventListener('click', (event) => {
         }
     });
 })();
+
+// Inline client-side validation for login and registration forms
+(() => {
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const errorClasses = ['border-ember-dark', 'focus:border-ember-dark'];
+
+    function setFieldError(form, name, message) {
+        const input = form.elements.namedItem(name);
+        const errorEl = form.querySelector(`[data-error-for="${name}"]`);
+
+        if (input && input.type !== 'checkbox') {
+            input.classList.toggle(errorClasses[0], Boolean(message));
+            input.classList.toggle(errorClasses[1], Boolean(message));
+            if (message) {
+                input.setAttribute('aria-invalid', 'true');
+            } else {
+                input.removeAttribute('aria-invalid');
+            }
+        }
+
+        if (errorEl) {
+            errorEl.textContent = message || '';
+            errorEl.classList.toggle('hidden', !message);
+        }
+    }
+
+    function validateField(form, name) {
+        const mode = form.dataset.authForm;
+        const input = form.elements.namedItem(name);
+        if (!input) return true;
+
+        const value = input.type === 'checkbox' ? input.checked : input.value;
+        const trimmed = typeof value === 'string' ? value.trim() : '';
+        let message = '';
+
+        if (name === 'name') {
+            if (!trimmed) message = 'Please enter your full name.';
+        } else if (name === 'email') {
+            if (!trimmed) {
+                message = 'Please enter your email address.';
+            } else if (!emailPattern.test(trimmed)) {
+                message = 'Please enter a valid email address.';
+            }
+        } else if (name === 'password') {
+            if (!value) {
+                message = 'Please enter a password.';
+            } else if (value.length < 8) {
+                message = 'Password must be at least 8 characters.';
+            } else if (mode === 'register' && !/\d/.test(value)) {
+                message = 'Password must include at least one number.';
+            }
+        } else if (name === 'password_confirmation') {
+            const password = form.elements.namedItem('password')?.value || '';
+            if (!value) {
+                message = 'Please confirm your password.';
+            } else if (value !== password) {
+                message = 'Passwords do not match.';
+            }
+        } else if (name === 'terms') {
+            if (!input.checked) {
+                message = 'Please agree to the Terms of Service and Privacy Policy.';
+            }
+        }
+
+        setFieldError(form, name, message);
+        return !message;
+    }
+
+    document.querySelectorAll('[data-auth-form]').forEach((form) => {
+        const fields = form.dataset.authForm === 'register'
+            ? ['name', 'email', 'password', 'password_confirmation', 'terms']
+            : ['email', 'password'];
+
+        form.addEventListener('submit', (event) => {
+            let firstInvalid = null;
+            for (const name of fields) {
+                const valid = validateField(form, name);
+                if (!valid && !firstInvalid) {
+                    firstInvalid = form.elements.namedItem(name);
+                }
+            }
+
+            if (firstInvalid) {
+                event.preventDefault();
+                firstInvalid.focus();
+            }
+        });
+
+        for (const name of fields) {
+            const input = form.elements.namedItem(name);
+            if (!input) continue;
+
+            const eventName = input.type === 'checkbox' ? 'change' : 'input';
+            input.addEventListener(eventName, () => {
+                if (input.hasAttribute('aria-invalid') || !form.querySelector(`[data-error-for="${name}"]`)?.classList.contains('hidden')) {
+                    validateField(form, name);
+                }
+                if (name === 'password' && form.dataset.authForm === 'register') {
+                    const confirmEl = form.elements.namedItem('password_confirmation');
+                    if (confirmEl && confirmEl.value) {
+                        validateField(form, 'password_confirmation');
+                    }
+                }
+            });
+        }
+    });
+})();

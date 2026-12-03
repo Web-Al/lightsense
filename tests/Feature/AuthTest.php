@@ -1,0 +1,108 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AuthTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_login_requires_password_of_at_least_8_characters(): void
+    {
+        User::create([
+            'name' => 'Existing User',
+            'email' => 'existing@example.com',
+            'password' => 'secret123',
+            'role' => 'viewer',
+        ]);
+
+        $response = $this->from('/login')->post('/login', [
+            'email' => 'existing@example.com',
+            'password' => 'short7',
+        ]);
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHasErrors(['password']);
+        $this->assertGuest();
+    }
+
+    public function test_login_accepts_only_an_email_that_exists(): void
+    {
+        $response = $this->from('/login')->post('/login', [
+            'email' => 'missing@example.com',
+            'password' => 'password123',
+        ]);
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHasErrors(['email']);
+        $this->assertGuest();
+    }
+
+    public function test_login_succeeds_for_existing_email_with_valid_password(): void
+    {
+        $user = User::create([
+            'name' => 'Valid User',
+            'email' => 'valid@example.com',
+            'password' => 'password123',
+            'role' => 'viewer',
+        ]);
+
+        $response = $this->post('/login', [
+            'email' => 'valid@example.com',
+            'password' => 'password123',
+        ]);
+
+        $response->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_register_requires_password_of_at_least_8_characters(): void
+    {
+        $response = $this->from('/register')->post('/register', [
+            'name' => 'Test User',
+            'email' => 'newuser@gmail.com',
+            'password' => 'abc1234',
+            'password_confirmation' => 'abc1234',
+            'terms' => '1',
+        ]);
+
+        $response->assertRedirect('/register');
+        $response->assertSessionHasErrors(['password']);
+        $this->assertDatabaseMissing('users', ['email' => 'newuser@gmail.com']);
+    }
+
+    public function test_register_rejects_nonexistent_email_domain(): void
+    {
+        $response = $this->from('/register')->post('/register', [
+            'name' => 'Test User',
+            'email' => 'user@thisdomaindefinitelydoesnotexist12345.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms' => '1',
+        ]);
+
+        $response->assertRedirect('/register');
+        $response->assertSessionHasErrors(['email']);
+        $this->assertDatabaseMissing('users', [
+            'email' => 'user@thisdomaindefinitelydoesnotexist12345.com',
+        ]);
+    }
+
+    public function test_register_succeeds_with_existing_email_domain_and_valid_password(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'newuser@gmail.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'terms' => '1',
+        ]);
+
+        $response->assertRedirect(route('dashboard'));
+        $this->assertDatabaseHas('users', ['email' => 'newuser@gmail.com']);
+        $this->assertAuthenticated();
+    }
+}
