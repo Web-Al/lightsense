@@ -263,42 +263,6 @@
         </div>
     </section>
 
-@if (!$device)
-    <section class="mt-6 rounded-xl border border-dashed border-line bg-panel-2/50 p-10 text-center">
-        <div class="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-brand/10 text-brand">
-            <svg class="size-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M9 18h6M12 2a7 7 0 014.9 11.9L16 15H8l-.9-1.1A7 7 0 0112 2z"/>
-            </svg>
-        </div>
-        <h2 class="text-base font-bold text-white">Get started with LightSense</h2>
-        <p class="mt-2 text-xs leading-relaxed text-stone-400 max-w-sm mx-auto">
-            No lighting nodes have been connected yet. Follow these steps to begin monitoring.
-        </p>
-        <ol class="mt-6 mx-auto max-w-xs text-left space-y-3 text-xs text-stone-300">
-            <li class="flex items-start gap-3">
-                <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-brand text-black text-[10px] font-bold">1</span>
-                <span>Go to <a href="{{ route('dashboard.devices') }}" class="font-semibold text-brand hover:underline">Devices</a> and register your first ESP32 node.</span>
-            </li>
-            <li class="flex items-start gap-3">
-                <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-stone-300 text-[10px] font-bold">2</span>
-                <span>Copy the generated secret API key shown after registration.</span>
-            </li>
-            <li class="flex items-start gap-3">
-                <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-stone-300 text-[10px] font-bold">3</span>
-                <span>Flash the key to your ESP32 firmware. It will begin sending readings automatically.</span>
-            </li>
-            <li class="flex items-start gap-3">
-                <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-stone-300 text-[10px] font-bold">4</span>
-                <span>Return here — the Overview will populate with live sensor data within seconds.</span>
-            </li>
-        </ol>
-        <a href="{{ route('dashboard.devices') }}" class="mt-7 inline-flex items-center gap-1.5 btn btn-primary text-xs">
-            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-            Go to Devices
-        </a>
-    </section>
-@endif
-
 @if ($isStaff && $devices->isNotEmpty())
     <dialog id="emergency-shutdown-dialog" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-ember/40 bg-panel-2 p-6 text-white shadow-2xl">
         <div class="flex items-start gap-3">

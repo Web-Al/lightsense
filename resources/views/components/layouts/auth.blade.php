@@ -5,10 +5,10 @@
     <aside class="relative flex flex-col justify-between overflow-hidden bg-ink p-6 sm:p-8 lg:p-10">
         <div class="pointer-events-none absolute inset-0 hidden lg:block" style="background-image: radial-gradient(60% 50% at 20% 100%, rgb(249 132 4 / 0.18), transparent 70%)"></div>
         <x-logo />
-        <div class="relative my-10 max-w-sm lg:my-0">
-            <span class="mb-4 inline-block rounded-sm border border-brass/40 bg-brass/10 px-2.5 py-0.5 text-[10px] font-semibold text-brass">{{ $badge }}</span>
-            <h1 class="text-3xl font-extrabold leading-tight tracking-tight lg:text-4xl">{{ $heading }}<br><span class="text-brass">{{ $accent }}</span></h1>
-            <p class="mt-4 text-sm text-white/70">{{ $blurb }}</p>
+        <div class="relative my-10 max-w-lg lg:my-0">
+            <span class="mb-5 inline-block rounded-sm border border-brass/40 bg-brass/10 px-3 py-1 text-xs font-semibold text-brass">{{ $badge }}</span>
+            <h1 class="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">{{ $heading }}<br><span class="text-brass">{{ $accent }}</span></h1>
+            <p class="mt-5 text-base leading-relaxed text-white/75 lg:text-lg">{{ $blurb }}</p>
         </div>
         <p class="relative hidden text-[11px] text-white/50 lg:block">© {{ date('Y') }} LightSense. All rights reserved.</p>
     </aside>
