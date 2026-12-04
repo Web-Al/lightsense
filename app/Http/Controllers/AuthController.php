@@ -47,17 +47,20 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'min:3', 'max:20'],
             'email' => ['required', 'string', 'email:rfc,dns', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)->numbers()],
+            'password' => ['required', 'string', 'confirmed', 'min:8', 'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).+$/'],
             'terms' => ['accepted'],
         ], [
-            'name.required' => 'Please enter your full name.',
+            'name.required' => 'Please enter a username.',
+            'name.min' => 'Username must be at least 3 characters.',
+            'name.max' => 'Username must not exceed 20 characters.',
             'email.required' => 'Please enter your email address.',
             'email.email' => 'Please enter a valid, existing email address.',
             'email.unique' => 'An account with this email address already exists.',
             'password.required' => 'Please enter a password.',
             'password.min' => 'Password must be at least 8 characters.',
+            'password.regex' => 'Password must contain at least 1 uppercase letter (A-Z), 1 lowercase letter (a-z), 1 number (0-9), and 1 special character (@$!%*?&).',
             'password.confirmed' => 'Passwords do not match.',
             'terms.accepted' => 'Please agree to the Terms of Service and Privacy Policy.',
         ]);

@@ -21,20 +21,18 @@
         ['Metering', 'INA219 sensor module', 'Reads bus voltage, current, power and energy use.'],
         ['Timing', 'DS3231 RTC', 'Keeps precise time so schedules stay accurate.'],
         ['Output', '5V relay module', 'Switches the lighting circuits on and off.'],
-        ['Connectivity', 'ESP8266 ESP-01', 'Sends readings to the dashboard over Wi-Fi.'],
-        ['Software', 'Web dashboard', 'Shows live status and stores readings in a database.'],
     ];
 @endphp
 
 <x-layouts.app title="LightSense | IoT Based Automatic Lighting System">
 
     {{-- Navigation --}}
-    <header class="sticky top-0 z-40 border-b border-white/10 bg-ink/90 backdrop-blur">
+    <header class="fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-ink/90 backdrop-blur">
         <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:px-8">
             <x-logo />
 
-            <nav class="hidden items-center gap-8 text-sm lg:flex" aria-label="Main">
-                <a href="{{ route('home') }}" class="font-medium text-white">Home</a>
+            <nav class="hidden items-center gap-6 text-sm lg:flex" aria-label="Main">
+                <a href="{{ route('home') }}" class="rounded-md bg-transparent px-2.5 py-1 text-white/60 transition hover:bg-white/10 hover:text-white">Home</a>
                 <a href="#overview" class="text-white/60 transition hover:text-white">Overview</a>
                 <a href="#features" class="text-white/60 transition hover:text-white">Features</a>
                 <a href="#hardware" class="text-white/60 transition hover:text-white">Hardware</a>
@@ -57,7 +55,7 @@
 
         <div id="mobile-menu" class="hidden border-t border-white/10 px-5 pb-5 pt-3 lg:hidden">
             <nav class="flex flex-col text-sm" aria-label="Mobile">
-                <a href="{{ route('home') }}" class="py-2.5 font-medium text-white">Home</a>
+                <a href="{{ route('home') }}" class="rounded-md bg-transparent px-2.5 py-2.5 text-white/70 transition hover:bg-white/10 hover:text-white">Home</a>
                 <a href="#overview" class="py-2.5 text-white/70">Overview</a>
                 <a href="#features" class="py-2.5 text-white/70">Features</a>
                 <a href="#hardware" class="py-2.5 text-white/70">Hardware</a>
@@ -75,8 +73,8 @@
 
     <main>
         {{-- Hero --}}
-        <section class="bg-ink">
-            <div class="mx-auto max-w-6xl px-5 py-14 md:px-8 md:py-24">
+        <section class="flex min-h-[100vh] w-[100vw] items-center bg-ink pt-16">
+            <div class="mx-auto w-full max-w-6xl px-5 py-14 md:px-8 md:py-24">
                 <p class="mb-5 inline-flex rounded-full border border-brand/40 bg-brand/10 px-3 py-1 text-[11px] font-medium text-brand md:hidden">
                     IoT · ESP32 · Energy-aware lighting
                 </p>
@@ -100,8 +98,8 @@
         </section>
 
         {{-- Overview --}}
-        <section id="overview" class="scroll-mt-16 bg-white text-ink">
-            <div class="mx-auto max-w-6xl px-5 py-14 md:px-8 md:py-20">
+        <section id="overview" class="flex min-h-[100vh] w-[100vw] scroll-mt-16 items-center bg-white text-ink">
+            <div class="mx-auto w-full max-w-6xl px-5 py-14 md:px-8 md:py-20">
                 <p class="eyebrow text-brand-deep">Overview</p>
                 <h2 class="mt-3 text-2xl font-bold tracking-tight md:text-3xl">From movement to light in three steps</h2>
                 <p class="mt-2 max-w-xl text-sm text-black/55">
@@ -121,8 +119,8 @@
         </section>
 
         {{-- Features --}}
-        <section id="features" class="scroll-mt-16 bg-night">
-            <div class="mx-auto max-w-6xl px-5 py-14 md:px-8 md:py-20">
+        <section id="features" class="flex min-h-[100vh] w-[100vw] scroll-mt-16 items-center bg-night">
+            <div class="mx-auto w-full max-w-6xl px-5 py-14 md:px-8 md:py-20">
                 <p class="eyebrow text-brand">Features</p>
                 <h2 class="mt-3 max-w-md text-2xl font-bold tracking-tight md:max-w-none md:text-3xl">Everything your lighting needs to run itself</h2>
                 <p class="mt-2 max-w-xl text-sm text-white/55">
@@ -144,15 +142,15 @@
         </section>
 
         {{-- Hardware --}}
-        <section id="hardware" class="scroll-mt-16 bg-white text-ink">
-            <div class="mx-auto max-w-6xl px-5 py-14 md:px-8 md:py-20">
+        <section id="hardware" class="flex min-h-[100vh] w-[100vw] scroll-mt-16 items-center bg-white text-ink">
+            <div class="mx-auto w-full max-w-6xl px-5 py-14 md:px-8 md:py-20">
                 <p class="eyebrow text-brand-deep">Hardware</p>
                 <h2 class="mt-3 max-w-xs text-2xl font-bold tracking-tight md:max-w-none md:text-3xl">Built from affordable, proven components</h2>
                 <p class="mt-2 max-w-xl text-sm text-black/55">
                     An ESP32-based build that is easy to source, wire and maintain.
                 </p>
 
-                <div class="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($hardware as [$tag, $name, $text])
                         <article class="rounded-xl border border-black/5 bg-paper p-4">
                             <span class="inline-block rounded bg-brand-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-brand-deep">{{ $tag }}</span>

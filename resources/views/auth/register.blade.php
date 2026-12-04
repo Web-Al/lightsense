@@ -6,9 +6,9 @@
     <form method="POST" action="{{ route('register') }}" data-auth-form="register" novalidate class="mt-6 space-y-4">
         @csrf
         <div>
-            <label for="name" class="label">Full name</label>
-            <input id="name" name="name" value="{{ old('name') }}" placeholder="Your full name"
-                autocomplete="name" required autofocus
+            <label for="name" class="label">Username</label>
+            <input id="name" name="name" value="{{ old('name') }}" placeholder="Your username"
+                autocomplete="username" minlength="3" maxlength="20" required autofocus
                 @if ($errors->has('name')) aria-invalid="true" @endif
                 @class(['field', 'border-ember-dark focus:border-ember-dark' => $errors->has('name')])>
             <p data-error-for="name" @class(['mt-1 text-xs text-ember-dark', 'hidden' => !$errors->has('name')])>@error('name'){{ $message }}@enderror</p>
@@ -22,7 +22,7 @@
             <p data-error-for="email" @class(['mt-1 text-xs text-ember-dark', 'hidden' => !$errors->has('email')])>@error('email'){{ $message }}@enderror</p>
         </div>
 
-        <x-password-input name="password" label="Password" placeholder="min. 8 characters" minlength="8" autocomplete="new-password" hint="Use at least 8 characters and a number." />
+        <x-password-input name="password" label="Password" placeholder="min. 8 characters" minlength="8" autocomplete="new-password" hint="Use at least 8 characters with 1 uppercase (A-Z), 1 lowercase (a-z), 1 number (0-9), and 1 special character (@$!%*?&)." />
         <x-password-input name="password_confirmation" label="Confirm password" placeholder="repeat password" minlength="8" autocomplete="new-password" />
 
         <div>

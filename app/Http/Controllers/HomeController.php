@@ -10,7 +10,7 @@ class HomeController extends Controller
         $steps = [
             ['Sense', 'A PIR sensor detects movement while an ambient light sensor measures how bright the room already is.'],
             ['Decide', 'The Arduino weighs presence, brightness and the schedule from the real-time clock to decide if the lights should be on.'],
-            ['Switch', 'A relay module turns the lights on or off, and the ESP8266 reports every change to your web dashboard.'],
+            ['Switch', 'A relay module turns the lights on or off, and the ESP32 reports every change over Wi-Fi.'],
         ];
 
         $features = [
@@ -29,8 +29,6 @@ class HomeController extends Controller
             ['Metering', 'INA219 sensor module', 'Reads bus voltage, current, power and energy use.'],
             ['Timing', 'DS3231 RTC', 'Keeps precise time so schedules stay accurate.'],
             ['Output', '5V relay module', 'Switches the lighting circuits on and off.'],
-            ['Connectivity', 'ESP8266 ESP-01', 'Sends readings to the dashboard over Wi-Fi.'],
-            ['Software', 'Web dashboard', 'Shows live status and stores readings in a database.'],
         ];
 
         return view('landing', compact('steps', 'features', 'hardware'));

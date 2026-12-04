@@ -79,8 +79,8 @@ class AuthTest extends TestCase
         $response = $this->from('/register')->post('/register', [
             'name' => 'Test User',
             'email' => 'user@thisdomaindefinitelydoesnotexist12345.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
             'terms' => '1',
         ]);
 
@@ -91,13 +91,52 @@ class AuthTest extends TestCase
         ]);
     }
 
+    public function test_register_validates_username_length(): void
+    {
+        $shortResponse = $this->from('/register')->post('/register', [
+            'name' => 'ab',
+            'email' => 'short@gmail.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'terms' => '1',
+        ]);
+        $shortResponse->assertRedirect('/register');
+        $shortResponse->assertSessionHasErrors(['name']);
+
+        $longResponse = $this->from('/register')->post('/register', [
+            'name' => str_repeat('a', 21),
+            'email' => 'long@gmail.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'terms' => '1',
+        ]);
+        $longResponse->assertRedirect('/register');
+        $longResponse->assertSessionHasErrors(['name']);
+    }
+
+    public function test_register_requires_strong_password(): void
+    {
+        foreach (['password123!', 'PASSWORD123!', 'Password!!', 'Password123'] as $weakPassword) {
+            $response = $this->from('/register')->post('/register', [
+                'name' => 'ValidUser',
+                'email' => 'weak@gmail.com',
+                'password' => $weakPassword,
+                'password_confirmation' => $weakPassword,
+                'terms' => '1',
+            ]);
+
+            $response->assertRedirect('/register');
+            $response->assertSessionHasErrors(['password']);
+        }
+    }
+
     public function test_register_succeeds_with_existing_email_domain_and_valid_password(): void
     {
         $response = $this->post('/register', [
             'name' => 'Test User',
             'email' => 'newuser@gmail.com',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
             'terms' => '1',
         ]);
 

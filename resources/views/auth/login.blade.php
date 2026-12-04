@@ -17,7 +17,7 @@
         <x-password-input name="password" label="Password" minlength="8" autocomplete="current-password" :link="['href' => '#', 'text' => 'Forgot password?']" />
 
         <label class="flex items-center gap-2 text-xs text-stone-600">
-            <input type="checkbox" name="remember" class="size-3.5 rounded border-stone-300 accent-brass"> Keep me signed in
+            <input type="checkbox" name="remember" value="1" @checked(old('remember')) class="size-3.5 rounded border-stone-300 accent-brass"> Keep me signed in
         </label>
 
         <button class="btn btn-brass w-full">Log in</button>

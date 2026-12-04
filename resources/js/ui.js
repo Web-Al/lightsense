@@ -97,7 +97,7 @@ function initializeToasts() {
             type: request.dataset.toastType,
             title: request.dataset.toastTitle,
             message: request.dataset.toastMessage,
-            duration: Number(request.dataset.toastDuration ?? 6000),
+            duration: Number(request.dataset.toastDuration ?? 3000),
         });
         request.remove();
     });
@@ -319,7 +319,13 @@ document.addEventListener('click', (event) => {
         let message = '';
 
         if (name === 'name') {
-            if (!trimmed) message = 'Please enter your full name.';
+            if (!trimmed) {
+                message = 'Please enter a username.';
+            } else if (trimmed.length < 3) {
+                message = 'Username must be at least 3 characters.';
+            } else if (trimmed.length > 20) {
+                message = 'Username must not exceed 20 characters.';
+            }
         } else if (name === 'email') {
             if (!trimmed) {
                 message = 'Please enter your email address.';
@@ -331,8 +337,16 @@ document.addEventListener('click', (event) => {
                 message = 'Please enter a password.';
             } else if (value.length < 8) {
                 message = 'Password must be at least 8 characters.';
-            } else if (mode === 'register' && !/\d/.test(value)) {
-                message = 'Password must include at least one number.';
+            } else if (mode === 'register') {
+                if (!/[A-Z]/.test(value)) {
+                    message = 'Password must include at least 1 uppercase letter (A-Z).';
+                } else if (!/[a-z]/.test(value)) {
+                    message = 'Password must include at least 1 lowercase letter (a-z).';
+                } else if (!/\d/.test(value)) {
+                    message = 'Password must include at least 1 number (0-9).';
+                } else if (!/[@$!%*?&]/.test(value)) {
+                    message = 'Password must include at least 1 special character (@$!%*?&).';
+                }
             }
         } else if (name === 'password_confirmation') {
             const password = form.elements.namedItem('password')?.value || '';

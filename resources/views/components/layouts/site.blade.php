@@ -16,13 +16,17 @@
 
 <a href="#main" class="sr-only z-[60] bg-paper px-3 py-2 text-sm text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to main content</a>
 
-{{-- Navigation bar: stays at the top while scrolling --}}
-<div class="sticky top-0 z-50 border-b border-line bg-ink/90 backdrop-blur">
+{{-- Navigation bar: fixed at the top while scrolling --}}
+<div class="fixed inset-x-0 top-0 z-50 border-b border-line bg-ink/90 backdrop-blur">
     <nav class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3" aria-label="Main">
         <x-logo />
-        <div class="hidden items-center gap-5 text-xs text-stone-400 lg:flex">
+        <div class="hidden items-center gap-3 text-xs text-stone-400 lg:flex">
             @foreach ($links as [$label, $href, $active])
-                <a href="{{ $href }}" @if ($active) aria-current="page" @endif class="{{ $active ? 'font-semibold text-white' : 'hover:text-white' }}">{{ $label }}</a>
+                @if ($label === 'Home')
+                    <a href="{{ $href }}" @if ($active) aria-current="page" @endif class="rounded-md bg-transparent px-2.5 py-1 text-stone-300 transition hover:bg-white/10 hover:text-white">{{ $label }}</a>
+                @else
+                    <a href="{{ $href }}" @if ($active) aria-current="page" @endif class="{{ $active ? 'font-semibold text-white' : 'hover:text-white' }}">{{ $label }}</a>
+                @endif
             @endforeach
         </div>
         <div class="hidden items-center gap-4 text-xs lg:flex">
@@ -50,7 +54,7 @@
     </div>
 </div>
 
-<main id="main" class="min-w-0">{{ $slot }}</main>
+<main id="main" class="min-w-0 pt-16">{{ $slot }}</main>
 
 <footer class="bg-ink">
     <div class="mx-auto max-w-6xl px-5 {{ $cta ? 'pt-16' : 'pt-10' }}">
