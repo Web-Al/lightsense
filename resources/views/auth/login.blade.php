@@ -3,6 +3,12 @@
     <h2 class="text-xl font-bold">Log in</h2>
     <p class="mt-1 text-xs text-stone-500">Welcome back. Enter your details to continue.</p>
 
+    @if (session('status'))
+        <div class="mt-4 rounded-md border border-brass/30 bg-brass/10 px-3 py-2 text-xs text-stone-800" role="status">
+            {{ session('status') }}
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('login') }}" data-auth-form="login" novalidate class="mt-6 space-y-4">
         @csrf
         <div>
@@ -14,11 +20,14 @@
             <p data-error-for="email" @class(['mt-1 text-xs text-ember-dark', 'hidden' => !$errors->has('email')])>@error('email'){{ $message }}@enderror</p>
         </div>
 
-        <x-password-input name="password" label="Password" minlength="8" autocomplete="current-password" :link="['href' => '#', 'text' => 'Forgot password?']" />
+        <x-password-input name="password" label="Password" minlength="8" autocomplete="current-password" />
 
-        <label class="flex items-center gap-2 text-xs text-stone-600">
-            <input type="checkbox" name="remember" value="1" @checked(old('remember')) class="size-3.5 rounded border-stone-300 accent-brass"> Keep me signed in
-        </label>
+        <div class="flex items-center justify-between text-xs">
+            <label class="flex items-center gap-2 text-stone-600">
+                <input type="checkbox" name="remember" value="1" @checked(old('remember')) class="size-3.5 rounded border-stone-300 accent-brass"> Keep me signed in
+            </label>
+            <a href="{{ route('password.request') }}" class="font-semibold text-brass-dark hover:underline">Forgot password?</a>
+        </div>
 
         <button class="btn btn-brass w-full">Log in</button>
     </form>

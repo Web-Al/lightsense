@@ -144,4 +144,59 @@ class AuthTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'newuser@gmail.com']);
         $this->assertAuthenticated();
     }
+
+    public function test_login_page_links_to_forgot_password_and_page_renders(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee(route('password.request'));
+
+        $this->get(route('password.request'))
+            ->assertOk()
+            ->assertSee('Forgot password');
+    }
+
+    public function test_forgot_password_sends_reset_link_and_user_can_reset_password(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+
+        $user = User::create([
+            'name' => 'Reset User',
+            'email' => 'reset@example.com',
+            'password' => 'OldPass123!',
+            'role' => 'viewer',
+        ]);
+
+        $this->from(route('password.request'))
+            ->post(route('password.email'), ['email' => 'reset@example.com'])
+            ->assertRedirect(route('password.request'))
+            ->assertSessionHas('status');
+
+        $token = null;
+        \Illuminate\Support\Facades\Notification::assertSentTo(
+            $user,
+            \Illuminate\Auth\Notifications\ResetPassword::class,
+            function ($notification) use (&$token) {
+                $token = $notification->token;
+                return true;
+            }
+        );
+
+        $this->assertNotNull($token);
+
+        $this->get(route('password.reset', ['token' => $token, 'email' => 'reset@example.com']))
+            ->assertOk()
+            ->assertSee('Reset password');
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => 'reset@example.com',
+            'password' => 'NewPass123!',
+            'password_confirmation' => 'NewPass123!',
+        ])
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('status');
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewPass123!', $user->fresh()->password));
+    }
 }

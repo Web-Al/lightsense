@@ -337,7 +337,7 @@ document.addEventListener('click', (event) => {
                 message = 'Please enter a password.';
             } else if (value.length < 8) {
                 message = 'Password must be at least 8 characters.';
-            } else if (mode === 'register') {
+            } else if (mode === 'register' || mode === 'reset-password') {
                 if (!/[A-Z]/.test(value)) {
                     message = 'Password must include at least 1 uppercase letter (A-Z).';
                 } else if (!/[a-z]/.test(value)) {
@@ -365,10 +365,15 @@ document.addEventListener('click', (event) => {
         return !message;
     }
 
+    const formFieldsByMode = {
+        register: ['name', 'email', 'password', 'password_confirmation', 'terms'],
+        login: ['email', 'password'],
+        'forgot-password': ['email'],
+        'reset-password': ['email', 'password', 'password_confirmation'],
+    };
+
     document.querySelectorAll('[data-auth-form]').forEach((form) => {
-        const fields = form.dataset.authForm === 'register'
-            ? ['name', 'email', 'password', 'password_confirmation', 'terms']
-            : ['email', 'password'];
+        const fields = formFieldsByMode[form.dataset.authForm] ?? ['email', 'password'];
 
         form.addEventListener('submit', (event) => {
             let firstInvalid = null;
@@ -394,7 +399,7 @@ document.addEventListener('click', (event) => {
                 if (input.hasAttribute('aria-invalid') || !form.querySelector(`[data-error-for="${name}"]`)?.classList.contains('hidden')) {
                     validateField(form, name);
                 }
-                if (name === 'password' && form.dataset.authForm === 'register') {
+                if (name === 'password' && (form.dataset.authForm === 'register' || form.dataset.authForm === 'reset-password')) {
                     const confirmEl = form.elements.namedItem('password_confirmation');
                     if (confirmEl && confirmEl.value) {
                         validateField(form, 'password_confirmation');

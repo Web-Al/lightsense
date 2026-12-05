@@ -22,11 +22,7 @@
         <x-logo />
         <div class="hidden items-center gap-3 text-xs text-stone-400 lg:flex">
             @foreach ($links as [$label, $href, $active])
-                @if ($label === 'Home')
-                    <a href="{{ $href }}" @if ($active) aria-current="page" @endif class="rounded-md bg-transparent px-2.5 py-1 text-stone-300 transition hover:bg-white/10 hover:text-white">{{ $label }}</a>
-                @else
-                    <a href="{{ $href }}" @if ($active) aria-current="page" @endif class="{{ $active ? 'font-semibold text-white' : 'hover:text-white' }}">{{ $label }}</a>
-                @endif
+                <a href="{{ $href }}" @if ($active) aria-current="page" @endif class="{{ $active ? 'font-semibold text-white' : 'hover:text-white' }}">{{ $label }}</a>
             @endforeach
         </div>
         <div class="hidden items-center gap-4 text-xs lg:flex">
