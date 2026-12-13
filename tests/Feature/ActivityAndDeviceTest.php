@@ -86,6 +86,19 @@ class ActivityAndDeviceTest extends TestCase
         $response = $this->actingAs($this->staff)->get(route('dashboard.activity'));
         $response->assertStatus(200);
         $response->assertSee('Lights turned ON in Living Room');
+        $response->assertSee('Collapse all days');
+    }
+
+    public function test_activity_day_toggle_starts_on_expand_when_some_days_are_closed(): void
+    {
+        $yesterday = Activity::record('lights', 'Yesterday activity', $this->device->id, $this->admin->id);
+        $yesterday->forceFill(['created_at' => now()->subDay()])->save();
+        Activity::record('lights', 'Today activity', $this->device->id, $this->admin->id);
+
+        $response = $this->actingAs($this->staff)->get(route('dashboard.activity'));
+
+        $response->assertOk();
+        $response->assertSee('Expand all days');
     }
 
     public function test_devices_page_shows_system_location_and_map(): void

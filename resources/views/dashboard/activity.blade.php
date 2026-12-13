@@ -1,6 +1,7 @@
 @php
     $dots = ['lights' => 'bg-brand', 'schedule' => 'bg-white/50', 'system' => 'bg-white/25'];
     $filters = ['all' => 'All', 'lights' => 'Lights', 'schedule' => 'Schedules'];
+    $activityDays = collect($events)->groupBy(0);
     if ($canViewSystem ?? auth()->user()?->isStaff()) {
         $filters['system'] = 'System';
     }
@@ -109,24 +110,24 @@
             @endforeach
         </div>
 
-        @if (!empty($events))
+        @if ($activityDays->isNotEmpty())
             <div class="flex items-center gap-2">
                 <button type="button" id="btn-toggle-all-days" class="btn btn-outline !py-1 !px-2.5 !text-xs">
-                    Collapse all days
+                    {{ $activityDays->count() === 1 ? 'Collapse all days' : 'Expand all days' }}
                 </button>
             </div>
         @endif
     </div>
 
     {{-- Activity list grouped by passing days using clean dropdown buttons --}}
-    @if (empty($events))
+    @if ($activityDays->isEmpty())
         <section class="mt-4 rounded-xl border border-line bg-panel-2 p-6 text-center">
             <p class="text-xs text-stone-300">No activity recorded yet.</p>
             <p class="mt-1 text-xs text-stone-400">Activities will automatically appear as schedules run, light controls change, or sensor readings arrive.</p>
         </section>
     @else
         <div class="mt-4 space-y-3" id="activity-days-container">
-            @foreach (collect($events)->groupBy(0) as $day => $items)
+            @foreach ($activityDays as $day => $items)
                 @php
                     $isToday = strtolower($day) === 'today' || $loop->first;
                 @endphp
@@ -230,15 +231,21 @@
         // Expand / Collapse all days toggle
         const toggleAllBtn = document.getElementById('btn-toggle-all-days');
         if (toggleAllBtn) {
-            let allOpen = false;
-            toggleAllBtn.addEventListener('click', () => {
-                const dayDetails = document.querySelectorAll('#activity-days-container details[data-day]');
-                allOpen = !allOpen;
-                dayDetails.forEach(d => {
-                    d.open = allOpen;
-                });
+            const dayDetails = Array.from(document.querySelectorAll('#activity-days-container details[data-day]'));
+            const updateToggleButton = () => {
+                const allOpen = dayDetails.length > 0 && dayDetails.every(day => day.open);
                 toggleAllBtn.textContent = allOpen ? 'Collapse all days' : 'Expand all days';
+            };
+
+            dayDetails.forEach(day => day.addEventListener('toggle', updateToggleButton));
+            toggleAllBtn.addEventListener('click', () => {
+                const shouldOpen = dayDetails.some(day => !day.open);
+                dayDetails.forEach(day => {
+                    day.open = shouldOpen;
+                });
+                updateToggleButton();
             });
+            updateToggleButton();
         }
 
         // Keyword search filter
