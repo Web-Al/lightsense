@@ -86,7 +86,7 @@
                         <dd class="metric font-bold text-brand">{{ number_format($live['power'], 2) }} W</dd>
                     </div>
                     <div class="flex justify-between py-2.5">
-                        <dt class="text-stone-400">{{ $isOverall ? 'Avg bus voltage' : 'Bus voltage' }}</dt>
+                        <dt class="text-stone-400">{{ $isOverall ? 'Avg line voltage' : 'Line voltage' }}</dt>
                         <dd class="metric font-semibold text-white">{{ number_format($live['voltage'], 2) }} V</dd>
                     </div>
                     <div class="flex justify-between py-2.5">
@@ -104,7 +104,7 @@
                 </dl>
             </div>
             <p class="mt-4 text-xs text-stone-400">
-                Monitored in real-time via the INA219 current and voltage sensor module over I2C.
+                Monitored in real-time via the PZEM-004T AC energy meter over UART.
             </p>
         </div>
     </section>

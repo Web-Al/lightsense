@@ -147,9 +147,7 @@
                                                 {{ $r ? ($r->lights_on ? 'On' : 'Off') : '—' }}
                                             </span>
                                         </div>
-                                        @if ($device->mode !== 'manual')
-                                            <p class="mt-1.5 text-[10px] text-stone-400">Switch to Manual mode to control the light directly.</p>
-                                        @endif
+                                        <p class="manual-mode-hint mt-1.5 text-[10px] text-stone-400 {{ $device->mode === 'manual' ? 'hidden' : '' }}">Switch to Manual mode to control the light directly.</p>
                                     </div>
 
                                     {{-- Lux threshold slider --}}
@@ -241,10 +239,72 @@
     }
 
     function setLoading(card, loading) {
+        card.dataset.saving = loading ? '1' : '0';
+        const isManual = card.dataset.mode === 'manual';
+
         card.querySelectorAll('button').forEach(b => {
-            b.disabled = loading;
+            if (loading) {
+                b.disabled = true;
+            } else if (b.hasAttribute('data-light-btn')) {
+                b.disabled = !isManual;
+            } else {
+                b.disabled = false;
+            }
         });
         card.style.opacity = loading ? '0.7' : '';
+    }
+
+    function applyModeState(card, mode) {
+        const isManual = mode === 'manual';
+        card.dataset.mode = mode;
+
+        // Update active/inactive mode button classes (dark theme)
+        card.querySelectorAll('[data-mode-btn]').forEach(b => {
+            const active = b.dataset.modeBtn === mode;
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            b.classList.toggle('bg-brand', active);
+            b.classList.toggle('text-black', active);
+            b.classList.toggle('font-bold', active);
+
+            b.classList.toggle('bg-panel-2', !active);
+            b.classList.toggle('text-stone-300', !active);
+            b.classList.toggle('hover:text-white', !active);
+            b.classList.toggle('hover:bg-white/5', !active);
+        });
+
+        // Restyle and enable/disable manual light buttons
+        const isOn = card.dataset.manualOn === '1';
+        const onBtn = card.querySelector('[data-light-btn="on"]');
+        const offBtn = card.querySelector('[data-light-btn="off"]');
+        if (onBtn) {
+            onBtn.disabled = !isManual;
+            onBtn.className = refreshLightBtnClass('on', isOn, mode);
+        }
+        if (offBtn) {
+            offBtn.disabled = !isManual;
+            offBtn.className = refreshLightBtnClass('off', isOn, mode);
+        }
+
+        // Toggle helper text
+        const hint = card.querySelector('.manual-mode-hint');
+        if (hint) hint.classList.toggle('hidden', isManual);
+    }
+
+    function applyLightState(card, isOn) {
+        card.dataset.manualOn = isOn ? '1' : '0';
+
+        const onBtn = card.querySelector('[data-light-btn="on"]');
+        const offBtn = card.querySelector('[data-light-btn="off"]');
+        if (onBtn) onBtn.className = refreshLightBtnClass('on', isOn, card.dataset.mode);
+        if (offBtn) offBtn.className = refreshLightBtnClass('off', isOn, card.dataset.mode);
+
+        const statusEl = card.querySelector('.light-status-label');
+        if (statusEl) {
+            statusEl.className = `light-status-label metric flex items-center gap-1.5 text-xs font-semibold ${isOn ? 'text-brand' : 'text-stone-400'}`;
+            const dot = statusEl.querySelector('span');
+            if (dot) dot.className = `size-1.5 rounded-full ${isOn ? 'bg-brand pulse-live' : 'bg-white/20'}`;
+            statusEl.childNodes[statusEl.childNodes.length - 1].textContent = ` ${isOn ? 'On' : 'Off'}`;
+        }
     }
 
     /* ------------------------------------------------------------------ */
@@ -258,31 +318,15 @@
         card.querySelectorAll('[data-mode-btn]').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const mode = btn.dataset.modeBtn;
-                if (card.dataset.mode === mode) return;   // already set
+                if (card.dataset.mode === mode || card.dataset.saving === '1') return;
 
                 setLoading(card, true);
                 try {
                     await patchSettings(deviceId, { mode });
-                    card.dataset.mode = mode;
+                    applyModeState(card, mode);
 
-                    // Update active button styles
-                    card.querySelectorAll('[data-mode-btn]').forEach(b => {
-                        const active = b.dataset.modeBtn === mode;
-                        b.classList.toggle('bg-stone-900', active);
-                        b.classList.toggle('text-white',   active);
-                        b.classList.toggle('bg-panel',    !active);
-                        b.classList.toggle('text-stone-600', !active);
-                    });
-
-                    // Enable / disable light buttons based on mode
-                    const isManual = mode === 'manual';
-                    card.querySelectorAll('[data-light-btn]').forEach(lb => {
-                        lb.disabled = !isManual;
-                        lb.classList.toggle('opacity-40',         !isManual);
-                        lb.classList.toggle('cursor-not-allowed', !isManual);
-                    });
-
-                    toast('success', `Mode set to ${mode} for ${card.querySelector('h3').textContent.trim()}`);
+                    const label = mode === 'automatic' ? 'Automatic' : 'Manual';
+                    toast('success', `Mode set to ${label} for ${card.querySelector('h3').textContent.trim()}`);
                 } catch (e) {
                     toast('error', 'Could not save mode. Try again.');
                     console.error(e);
@@ -295,26 +339,13 @@
         /* --- Light on/off ---------------------------------------------- */
         card.querySelectorAll('[data-light-btn]').forEach(btn => {
             btn.addEventListener('click', async () => {
-                if (card.dataset.mode !== 'manual') return;
+                if (card.dataset.mode !== 'manual' || card.dataset.saving === '1') return;
 
                 const on = btn.dataset.lightBtn === 'on';
                 setLoading(card, true);
                 try {
                     await patchSettings(deviceId, { manual_on: on });
-                    card.dataset.manualOn = on ? '1' : '0';
-
-                    // Restyle on/off buttons
-                    card.querySelector('[data-light-btn="on"]').className  = refreshLightBtnClass('on',  on, card.dataset.mode);
-                    card.querySelector('[data-light-btn="off"]').className = refreshLightBtnClass('off', on, card.dataset.mode);
-
-                    // Status dot
-                    const statusEl = card.querySelector('.light-status-label');
-                    if (statusEl) {
-                        statusEl.className = `light-status-label metric flex items-center gap-1.5 text-[11px] font-semibold ${on ? 'text-live' : 'text-stone-500'}`;
-                        const dot = statusEl.querySelector('span');
-                        dot.className = `size-1.5 rounded-full ${on ? 'bg-live pulse-live' : 'bg-stone-300'}`;
-                        statusEl.childNodes[statusEl.childNodes.length - 1].textContent = ` ${on ? 'On' : 'Off'}`;
-                    }
+                    applyLightState(card, on);
 
                     toast('success', `Light turned ${on ? 'on' : 'off'}`);
                 } catch (e) {
@@ -375,11 +406,22 @@
                 const pill = card.querySelector('.online-pill');
                 if (pill) {
                     if (snap.online) {
-                        pill.className = 'online-pill metric flex shrink-0 items-center gap-1 rounded-sm border border-live/30 bg-live/10 px-2 py-0.5 text-[10px] font-semibold text-live';
-                        pill.innerHTML = '<span class="size-1.5 rounded-full bg-live pulse-live"></span>Online';
+                        pill.className = 'online-pill metric flex shrink-0 items-center gap-1 rounded-md bg-brand/15 px-2 py-0.5 text-[10px] font-bold text-brand';
+                        pill.innerHTML = '<span class="size-1.5 rounded-full bg-brand pulse-live"></span>Online';
                     } else {
-                        pill.className = 'online-pill metric flex shrink-0 items-center gap-1 rounded-sm bg-line px-2 py-0.5 text-[10px] font-semibold text-stone-500';
-                        pill.innerHTML = '<span class="size-1.5 rounded-full bg-stone-400"></span>Offline';
+                        pill.className = 'online-pill metric flex shrink-0 items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-stone-400';
+                        pill.innerHTML = '<span class="size-1.5 rounded-full bg-stone-500"></span>Offline';
+                    }
+                }
+
+                /* Sync mode / manual state when not saving */
+                if (card.dataset.saving !== '1') {
+                    if (snap.mode && card.dataset.mode !== snap.mode) {
+                        applyModeState(card, snap.mode);
+                    }
+                    const snapManual = snap.manual_on ? '1' : '0';
+                    if (card.dataset.manualOn !== snapManual) {
+                        applyLightState(card, Boolean(snap.manual_on));
                     }
                 }
 
@@ -394,7 +436,7 @@
                     const el = card.querySelector(`[data-cell="${k}"]`);
                     if (el) {
                         el.textContent = v;
-                        if (k === 'lights') el.className = `metric text-xs font-semibold ${snap.lights_on ? 'text-live' : ''}`;
+                        if (k === 'lights') el.className = `metric text-xs font-semibold ${snap.lights_on ? 'text-brand' : 'text-white'}`;
                     }
                 });
 
@@ -419,9 +461,9 @@
         const dis      = disabled ? ' opacity-40 cursor-not-allowed' : '';
 
         if (which === 'on') {
-            return `${base} ${isOn ? 'btn-brass' : 'btn-ghost'}${dis}`;
+            return `${base} ${isOn ? 'btn-primary' : 'btn-outline'}${dis}`;
         } else {
-            return `${base} ${!isOn ? 'btn-dark' : 'btn-ghost'}${dis}`;
+            return `${base} ${!isOn ? 'btn-dark' : 'btn-outline'}${dis}`;
         }
     }
 

@@ -8,7 +8,7 @@
     $features = [
         ['activity', 'Presence detection', 'Lights turn on only when someone is in the room and switch off when they leave.'],
         ['sun', 'Ambient light sensing', 'Skips switching on when daylight is already enough, so you save power.'],
-        ['bolt', 'Energy monitoring', 'An INA219 current and voltage sensor module tracks bus voltage, current and power in real time.'],
+        ['bolt', 'Energy monitoring', 'A PZEM-004T AC energy meter tracks line voltage, current, power and energy use in real time.'],
         ['clock', 'Smart schedules', 'A DS3231 real-time clock keeps accurate time for schedule-based rules.'],
         ['wifi', 'Remote dashboard', 'Check status and usage from any browser over Wi-Fi.'],
         ['power', 'Relay control', 'A relay module safely switches one or several lighting circuits.'],
@@ -18,7 +18,7 @@
         ['Controller', 'ESP32', 'Runs the logic that ties every sensor and output together.'],
         ['Sensor', 'Ambient light sensor', 'Measures how bright the room is for smarter switching.'],
         ['Sensor', 'PIR HC-SR501', 'Detects human presence by sensing infrared motion.'],
-        ['Metering', 'INA219 sensor module', 'Reads bus voltage, current, power and energy use.'],
+        ['Metering', 'PZEM-004T AC energy meter', 'Reads line voltage, current, active power and cumulative energy.'],
         ['Timing', 'DS3231 RTC', 'Keeps precise time so schedules stay accurate.'],
         ['Output', '5V relay module', 'Switches the lighting circuits on and off.'],
     ];

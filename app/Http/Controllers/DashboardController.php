@@ -196,7 +196,7 @@ class DashboardController extends Controller
                 'power' => $totalPower,
                 'voltage' => $avgVoltage,
                 'current' => $totalCurrent,
-                'sensor' => 'INA219 (I2C)',
+                'sensor' => 'PZEM-004T (UART)',
                 'nodes' => "{$onlineCount} / {$devices->count()} online",
             ];
             $sub = "Overall electricity consumption across all {$devices->count()} lighting nodes";
@@ -206,7 +206,7 @@ class DashboardController extends Controller
                 'power' => round((float) ($latest?->power ?? 0), 2),
                 'voltage' => round((float) ($latest?->voltage ?? 0), 2),
                 'current' => round((float) ($latest?->current ?? 0), 3),
-                'sensor' => 'INA219 (I2C)',
+                'sensor' => 'PZEM-004T (UART)',
                 'nodes' => $selectedDevice->isOnline() ? 'Node Online' : 'Node Offline',
             ];
             $sub = "Energy consumption for {$selectedDevice->location} ({$selectedDevice->name})";

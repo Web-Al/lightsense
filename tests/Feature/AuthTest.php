@@ -130,8 +130,61 @@ class AuthTest extends TestCase
         }
     }
 
-    public function test_register_succeeds_with_existing_email_domain_and_valid_password(): void
+    public function test_register_requires_email_otp_verification(): void
     {
+        $response = $this->from('/register')->post('/register', [
+            'name' => 'Test User',
+            'email' => 'newuser@gmail.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'terms' => '1',
+        ]);
+
+        $response->assertRedirect('/register');
+        $response->assertSessionHasErrors(['email']);
+        $this->assertDatabaseMissing('users', ['email' => 'newuser@gmail.com']);
+        $this->assertGuest();
+    }
+
+    public function test_register_otp_send_verify_and_register_does_not_auto_login(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+
+        $sendResponse = $this->postJson(route('register.otp.send'), [
+            'email' => 'newuser@gmail.com',
+        ]);
+
+        $sendResponse->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'email' => 'newuser@gmail.com',
+            ]);
+
+        $sentOtp = null;
+        \Illuminate\Support\Facades\Mail::assertSent(
+            \App\Mail\RegistrationOtpMail::class,
+            function (\App\Mail\RegistrationOtpMail $mail) use (&$sentOtp) {
+                $sentOtp = $mail->otp;
+                return $mail->hasTo('newuser@gmail.com') && strlen($mail->otp) === 6;
+            }
+        );
+
+        $this->assertNotNull($sentOtp);
+
+        // Wrong OTP fails
+        $this->postJson(route('register.otp.verify'), [
+            'email' => 'newuser@gmail.com',
+            'otp' => $sentOtp === '000000' ? '111111' : '000000',
+        ])->assertStatus(422);
+
+        // Valid OTP succeeds
+        $this->postJson(route('register.otp.verify'), [
+            'email' => 'newuser@gmail.com',
+            'otp' => $sentOtp,
+        ])->assertOk()
+            ->assertJson(['ok' => true]);
+
+        // Completing registration creates user, does NOT auto-login, redirects to login
         $response = $this->post('/register', [
             'name' => 'Test User',
             'email' => 'newuser@gmail.com',
@@ -140,9 +193,10 @@ class AuthTest extends TestCase
             'terms' => '1',
         ]);
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('status');
         $this->assertDatabaseHas('users', ['email' => 'newuser@gmail.com']);
-        $this->assertAuthenticated();
+        $this->assertGuest();
     }
 
     public function test_login_page_links_to_forgot_password_and_page_renders(): void

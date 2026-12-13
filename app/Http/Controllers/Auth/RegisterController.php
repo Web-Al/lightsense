@@ -34,9 +34,10 @@ class RegisterController extends Controller
             'password' => $data['password'], // hashed by the model cast
         ]);
 
-        Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('dashboard')->with('success', 'Your account has been created.');
+        return redirect()->route('login')
+            ->with('status', 'Your account has been created. Please log in to continue.')
+            ->with('success', 'Your account has been created. Please log in to continue.');
     }
 }

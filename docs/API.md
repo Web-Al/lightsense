@@ -40,7 +40,7 @@ If `settings_version` differs from the saved `version`, download `/settings` aga
 
 ## What the ESP32 must do (the same as `php artisan lightsense:fake-esp32`)
 1. At start-up: `GET /settings`, save it in flash memory. If the website cannot be reached, use the saved copy.
-2. Every few seconds: read PIR, light sensor and the energy meter; decide the relay state yourself:
+2. Every few seconds: read PIR, light sensor and the PZEM-004T AC energy meter; send its line voltage, current, active power and cumulative energy using the `voltage`, `current`, `power` and `energy_kwh` fields. Decide the relay state yourself:
    - manual mode: relay = `manual_on`
    - automatic mode: relay = someone present AND lux < `lux_threshold` AND the schedule rule allows it
    - schedule rule: no enabled schedule = always allowed; otherwise only inside an enabled window

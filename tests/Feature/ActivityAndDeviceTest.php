@@ -97,11 +97,12 @@ class ActivityAndDeviceTest extends TestCase
         $response->assertSee('13.979900');
     }
 
-    public function test_energy_page_displays_ina219_sensor(): void
+    public function test_energy_page_displays_pzem004t_meter(): void
     {
         $response = $this->actingAs($this->admin)->get(route('dashboard.energy'));
         $response->assertStatus(200);
-        $response->assertSee('INA219');
+        $response->assertSee('PZEM-004T');
+        $response->assertDontSee('INA219');
         $response->assertSee('Overall Energy Consumption');
         $response->assertSee('Node Energy Breakdown');
     }
@@ -116,6 +117,8 @@ class ActivityAndDeviceTest extends TestCase
         $response->assertSee('PIR Sensor');
         $response->assertSee('Ambient Light');
         $response->assertSee('ESP32 Module');
+        $response->assertSee('PZEM-004T');
+        $response->assertDontSee('INA219');
         $response->assertSee('RTC Module');
         $response->assertSee('Emergency Shutdown');
         $response->assertDontSee('id="light-cell"', false);

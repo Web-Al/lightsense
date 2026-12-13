@@ -53,7 +53,7 @@
             <p id="ov-power" class="metric mt-2 break-words text-2xl font-bold tracking-tight {{ $online ? 'text-brand pulse-live' : 'text-stone-300' }} sm:text-3xl">
                 <span id="ov-power-val">{{ $room['power_w'] }}</span><span class="ml-1 text-sm font-normal text-stone-400">W</span>
             </p>
-            <p class="metric mt-3 text-[11px] text-stone-400">Bus voltage: <span id="ov-voltage" class="text-white">{{ $room['voltage'] }} V</span></p>
+            <p class="metric mt-3 text-[11px] text-stone-400">Line voltage: <span id="ov-voltage" class="text-white">{{ $room['voltage'] }} V</span></p>
         </div>
 
         <div class="rounded-xl border border-line bg-panel-2 p-4">
@@ -83,7 +83,7 @@
             </svg>
             <div class="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 @foreach ([
-                    ['Bus voltage', '<span id="ov-voltage2">'.$room['voltage'].' V</span>'],
+                    ['Line voltage', '<span id="ov-voltage2">'.$room['voltage'].' V</span>'],
                     ['Current', '<span id="ov-current">'.number_format($room['current'], 3).' A</span>'],
                     ['Energy this month', '<span id="ov-month-kwh2">'.$room['month_kwh'].' kWh</span>']
                 ] as [$k, $v])
@@ -101,7 +101,7 @@
                 <div class="flex items-center justify-between">
                     <h2 class="text-sm font-bold text-white">Sensor & Node Telemetry</h2>
                     <span class="metric rounded-md bg-brand/15 px-2 py-0.5 text-[10px] font-bold text-brand">
-                        INA219
+                        PZEM-004T
                     </span>
                 </div>
 
@@ -123,7 +123,7 @@
                     <div class="flex items-center justify-between text-xs border-b border-line/60 pb-2.5">
                         <span class="text-stone-400">Sensor Module</span>
                         <span class="metric font-semibold text-white">
-                            INA219 (Current/Voltage)
+                            PZEM-004T (AC Energy Meter)
                         </span>
                     </div>
 
@@ -191,14 +191,14 @@
                 <p id="hw-lux-detail" class="metric mt-1 text-[11px] text-stone-400">Threshold: {{ $room['threshold_lux'] }} lux</p>
             </div>
 
-            {{-- INA219 Power Sensor --}}
+            {{-- PZEM-004T AC Energy Meter --}}
             <div class="rounded-lg border border-line/60 bg-ink/60 p-3.5">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400">INA219 Sensor</span>
-                    <span id="hw-ina-pill" class="metric rounded px-1.5 py-0.5 text-[10px] font-bold {{ $sensorPillClass }}">{{ $sensorStatus }}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400">PZEM-004T Meter</span>
+                    <span id="hw-pzem-pill" class="metric rounded px-1.5 py-0.5 text-[10px] font-bold {{ $sensorPillClass }}">{{ $sensorStatus }}</span>
                 </div>
-                <p id="hw-ina-val" class="metric mt-2 text-base font-bold text-white">{{ $room['voltage'] }} V</p>
-                <p id="hw-ina-detail" class="metric mt-1 text-[11px] text-stone-400">{{ $room['power_w'] }} W · {{ number_format($room['current'], 3) }} A</p>
+                <p id="hw-pzem-val" class="metric mt-2 text-base font-bold text-white">{{ $room['voltage'] }} V</p>
+                <p id="hw-pzem-detail" class="metric mt-1 text-[11px] text-stone-400">{{ $room['power_w'] }} W · {{ number_format($room['current'], 3) }} A</p>
             </div>
 
             {{-- ESP32 Controller --}}
@@ -360,7 +360,7 @@
                     ? 'metric rounded px-1.5 py-0.5 text-[10px] font-bold bg-brand/15 text-brand'
                     : 'metric rounded px-1.5 py-0.5 text-[10px] font-bold bg-white/10 text-stone-300');
 
-            ['hw-pir-pill', 'hw-lux-pill', 'hw-ina-pill'].forEach(id => {
+            ['hw-pir-pill', 'hw-lux-pill', 'hw-pzem-pill'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
                     el.textContent = sensorStatus;
@@ -372,8 +372,8 @@
             setText('hw-pir-detail', 'Last motion: ' + d.last_movement);
             setText('hw-lux-val', d.brightness_lux);
             setText('hw-lux-detail', 'Threshold: ' + d.threshold_lux + ' lux');
-            setText('hw-ina-val', d.voltage + ' V');
-            setText('hw-ina-detail', d.power_w + ' W · ' + d.current.toFixed(3) + ' A');
+            setText('hw-pzem-val', d.voltage + ' V');
+            setText('hw-pzem-detail', d.power_w + ' W · ' + d.current.toFixed(3) + ' A');
 
             const espPill = document.getElementById('hw-esp-pill');
             if (espPill) {
