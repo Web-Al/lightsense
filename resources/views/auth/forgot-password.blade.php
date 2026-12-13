@@ -9,6 +9,20 @@
         </div>
     @endif
 
+    @if (session('dev_reset_url'))
+        <div class="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-950" role="note">
+            <p class="font-semibold">Local mail preview mode (<code class="font-mono text-[11px]">MAIL_MAILER=log</code>)</p>
+            <p class="mt-1 text-[11px] leading-relaxed text-amber-900/90">
+                No SMTP server is configured yet, so emails are written to <code class="font-mono text-[10px]">storage/logs/laravel.log</code> instead of arriving in your inbox.
+            </p>
+            <a href="{{ session('dev_reset_url') }}"
+                class="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-amber-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-amber-800 transition">
+                Open reset password link
+                <span aria-hidden="true">&rarr;</span>
+            </a>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('password.email') }}" data-auth-form="forgot-password" novalidate class="mt-6 space-y-4">
         @csrf
         <div>

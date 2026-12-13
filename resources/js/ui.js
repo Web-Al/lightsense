@@ -384,20 +384,6 @@ document.addEventListener('click', (event) => {
                 }
             }
 
-            if (form.dataset.authForm === 'register' && form.dataset.emailVerified !== 'true') {
-                const emailInput = form.elements.namedItem('email');
-                const currentError = form.querySelector('[data-error-for="email"]');
-                if (!currentError || currentError.classList.contains('hidden')) {
-                    setFieldError(form, 'email', 'Please verify your email address with the OTP code first.');
-                }
-                if (!firstInvalid) {
-                    const otpPanel = form.querySelector('#otp-panel');
-                    firstInvalid = otpPanel && !otpPanel.classList.contains('hidden')
-                        ? form.querySelector('#otp') || emailInput
-                        : emailInput;
-                }
-            }
-
             if (firstInvalid) {
                 event.preventDefault();
                 firstInvalid.focus();
