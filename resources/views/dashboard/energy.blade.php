@@ -4,38 +4,56 @@
 <x-layouts.dashboard title="Energy Consumption" :heading="$isOverall ? 'Overall Energy Consumption' : 'Energy: ' . $selectedDevice->location" :sub="$sub">
 
     <x-slot:actions>
-        @if ($devices->count() > 1)
-            <form method="GET" action="{{ route('dashboard.energy') }}">
-                <select name="device" onchange="this.form.submit()" class="metric w-full max-w-full rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-xs text-white focus:border-brand focus:outline-none sm:w-auto" aria-label="Energy Scope">
-                    <option value="" @selected($isOverall)>⚡ Overall System (All Nodes)</option>
-                    @foreach ($devices as $d)
-                        <option value="{{ $d->id }}" @selected(!$isOverall && $selectedDevice->id === $d->id)>{{ $d->location }} - {{ $d->name }}</option>
-                    @endforeach
-                </select>
-            </form>
-        @endif
+        <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+            <span id="esp32-status-pill"
+                  class="metric inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1 text-[10px] font-bold text-stone-400">
+                <span data-esp32-dot class="size-1.5 rounded-full bg-stone-500"></span>
+                <span data-esp32-label>ESP32 Connecting…</span>
+            </span>
+            @if ($devices->count() > 1)
+                <form method="GET" action="{{ route('dashboard.energy') }}">
+                    <select name="device" onchange="this.form.submit()" class="metric w-full max-w-full rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-xs text-white focus:border-brand focus:outline-none sm:w-auto" aria-label="Energy Scope">
+                        <option value="" @selected($isOverall)>⚡ Overall System (All Nodes)</option>
+                        @foreach ($devices as $d)
+                            <option value="{{ $d->id }}" @selected(!$isOverall && $selectedDevice->id === $d->id)>{{ $d->location }} - {{ $d->name }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            @endif
+        </div>
     </x-slot:actions>
 
     {{-- Overall Energy Summary Cards --}}
-    <section class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        @foreach ([
-            [$isOverall ? 'Overall today' : 'Today', number_format($todayKwh, 2), 'kWh'],
-            [$isOverall ? 'Overall this month' : 'This month', number_format($monthKwh, 2), 'kWh'],
-            ['Daily average', number_format($avgKwh, 2), 'kWh'],
-            ['Estimated cost', '₱' . number_format($monthCost, 2), 'this month'],
-        ] as [$label, $value, $unit])
-            <div class="rounded-xl border border-line bg-panel-2 p-4">
-                <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">{{ $label }}</p>
-                <p class="metric mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                    {{ $value }} <span class="text-sm font-normal text-stone-400">{{ $unit }}</span>
-                </p>
-            </div>
-        @endforeach
+    <section data-esp32-poll class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div class="rounded-xl border border-line bg-panel-2 p-4">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Today Energy</p>
+            <p class="metric mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                <span id="en-today-wh">{{ number_format($todayKwh * 1000, 2) }}</span> <span class="text-sm font-normal text-stone-400">Wh</span>
+            </p>
+        </div>
+        <div class="rounded-xl border border-line bg-panel-2 p-4">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Today Cost (PHP)</p>
+            <p class="metric mt-2 break-words text-2xl font-bold tracking-tight text-brand sm:text-3xl">
+                <span id="en-today-cost">₱0.00</span> <span class="text-sm font-normal text-stone-400">PHP</span>
+            </p>
+        </div>
+        <div class="rounded-xl border border-line bg-panel-2 p-4">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">This Month Cost</p>
+            <p class="metric mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                <span id="en-month-cost">₱{{ number_format($monthCost, 2) }}</span> <span class="text-sm font-normal text-stone-400">PHP</span>
+            </p>
+        </div>
+        <div class="rounded-xl border border-line bg-panel-2 p-4">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Total Cost (Meter)</p>
+            <p class="metric mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                <span id="en-total-cost">₱0.00</span> <span class="text-sm font-normal text-stone-400">total</span>
+            </p>
+        </div>
     </section>
     <p class="metric mt-2 text-xs text-stone-400">
-        Cost calculated at ₱{{ number_format($rate, 2) }} per kWh.
+        Cost calculated at <span id="en-rate-label" class="text-brand font-semibold">₱{{ number_format($rate, 2) }}</span> per kWh.
         @if ($isOverall)
-            Aggregated across all registered system lighting nodes.
+            Synced live with ESP32 LightSense Master (<span class="text-stone-300">http://192.168.4.1</span>).
         @endif
     </p>
 
@@ -54,7 +72,7 @@
                     <span class="metric text-xs text-stone-400">Past 7 days</span>
                 </div>
 
-                <div class="mt-6 flex h-48 items-end gap-2 sm:gap-4" role="img" aria-label="Bar chart of kilowatt-hours used in the last 7 days">
+                <div id="en-bar-chart" class="mt-6 flex h-48 items-end gap-2 sm:gap-4" role="img" aria-label="Bar chart of kilowatt-hours used in the last 7 days">
                     @foreach ($week as [$day, $kwh])
                         <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
                             <span class="metric text-[11px] {{ $loop->last ? 'text-brand font-bold' : 'text-stone-400' }}">
@@ -68,7 +86,7 @@
                     @endforeach
                 </div>
             </div>
-            <p class="mt-4 text-xs text-stone-400">Daily kilowatt-hours (kWh). Today's consumption is highlighted in amber.</p>
+            <p id="en-chart-caption" class="mt-4 text-xs text-stone-400">Daily kilowatt-hours (kWh). Today's consumption is highlighted in amber.</p>
         </div>
 
         {{-- Live Readings & Sensor Info --}}
@@ -82,30 +100,68 @@
                 </div>
                 <dl class="mt-4 divide-y divide-line/60 text-xs">
                     <div class="flex justify-between py-2.5">
-                        <dt class="text-stone-400">{{ $isOverall ? 'Total active power' : 'Active power' }}</dt>
-                        <dd class="metric font-bold text-brand">{{ number_format($live['power'], 2) }} W</dd>
+                        <dt class="text-stone-400">Active power</dt>
+                        <dd id="en-live-power" class="metric font-bold text-brand">{{ number_format($live['power'], 2) }} W</dd>
                     </div>
                     <div class="flex justify-between py-2.5">
-                        <dt class="text-stone-400">{{ $isOverall ? 'Avg bus voltage' : 'Bus voltage' }}</dt>
-                        <dd class="metric font-semibold text-white">{{ number_format($live['voltage'], 2) }} V</dd>
+                        <dt class="text-stone-400">Bus voltage</dt>
+                        <dd id="en-live-voltage" class="metric font-semibold text-white">{{ number_format($live['voltage'], 2) }} V</dd>
                     </div>
                     <div class="flex justify-between py-2.5">
-                        <dt class="text-stone-400">{{ $isOverall ? 'Total current draw' : 'Current draw' }}</dt>
-                        <dd class="metric font-semibold text-white">{{ number_format($live['current'], 3) }} A</dd>
+                        <dt class="text-stone-400">Current draw</dt>
+                        <dd id="en-live-current" class="metric font-semibold text-white">{{ number_format($live['current'], 3) }} A</dd>
                     </div>
                     <div class="flex justify-between py-2.5">
-                        <dt class="text-stone-400">Active node status</dt>
-                        <dd class="metric font-semibold text-white">{{ $live['nodes'] }}</dd>
+                        <dt class="text-stone-400">Mode / Node 2</dt>
+                        <dd id="en-live-nodes" class="metric font-semibold text-white">{{ $live['nodes'] }}</dd>
                     </div>
                     <div class="flex justify-between py-2.5">
-                        <dt class="text-stone-400">Sensor module</dt>
-                        <dd class="metric font-bold text-brand">{{ $live['sensor'] }}</dd>
+                        <dt class="text-stone-400">RTC Time</dt>
+                        <dd id="en-live-rtc" class="metric font-bold text-brand">{{ $live['sensor'] }}</dd>
                     </div>
                 </dl>
             </div>
-            <p class="mt-4 text-xs text-stone-400">
-                Monitored in real time via the INA219 DC power monitor over I2C.
-            </p>
+            <div class="mt-4 pt-3 border-t border-line/60 flex flex-wrap items-end gap-2">
+                <div class="min-w-0 flex-1">
+                    <label for="en-rate-input" class="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-stone-400">Tariff (₱/kWh)</label>
+                    <input id="en-rate-input" type="number" step="0.01" min="0" placeholder="15.59"
+                           class="metric w-full rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs text-white focus:border-brand focus:outline-none">
+                </div>
+                <button type="button" id="en-rate-save-btn" class="btn btn-primary !py-1.5 !px-3 !text-xs">Save</button>
+                <button type="button" id="en-meter-reset-btn" class="btn btn-outline !py-1.5 !px-2.5 !text-xs text-ember border-ember/40 hover:bg-ember/10">Reset</button>
+            </div>
+        </div>
+    </section>
+
+    {{-- Historical Energy Table (GET /api/logs) --}}
+    <section class="mt-4 rounded-xl border border-line bg-panel-2 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3 mb-4">
+            <div>
+                <h2 class="text-sm font-bold text-white">Historical Energy Logs</h2>
+                <p class="text-xs text-stone-400">Daily records from <span class="metric text-stone-200">GET http://192.168.4.1/api/logs</span></p>
+            </div>
+            <button type="button" id="en-logs-refresh-btn" class="btn btn-outline !py-1 !px-2.5 !text-[11px]">
+                Refresh Logs
+            </button>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-line/60 text-[10px] font-bold text-stone-400 uppercase tracking-wider">
+                        <th class="py-2.5 pr-3">Date</th>
+                        <th class="py-2.5 px-3 text-right">Energy (Wh)</th>
+                        <th class="py-2.5 px-3 text-right">Energy (kWh)</th>
+                        <th class="py-2.5 px-3 text-right">Rate (₱/kWh)</th>
+                        <th class="py-2.5 pl-3 text-right">Cost (PHP)</th>
+                    </tr>
+                </thead>
+                <tbody id="en-logs-tbody" class="divide-y divide-line/40">
+                    <tr>
+                        <td colspan="5" class="py-4 text-center text-xs text-stone-400">Waiting for ESP32 energy logs…</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </section>
 
@@ -177,4 +233,137 @@
             </div>
         </section>
     @endif
+
+    <x-slot:scripts>
+<script>
+(function () {
+    'use strict';
+
+    const toast = (type, msg) => window.LightSenseToast?.show({ type, message: msg });
+    let editingRate = false;
+
+    const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    };
+
+    function bindStatus(d) {
+        const api = window.LightSenseESP32;
+        const fmtPhp = api ? api.formatPhp : (v) => `₱${Number(v || 0).toFixed(2)}`;
+        const modeLabel = d.modeName || (api?.MODE_LABELS[d.mode] ?? `Mode ${d.mode}`);
+
+        setText('en-today-wh', Number(d.meter.todayWh).toFixed(2));
+        setText('en-today-cost', fmtPhp(d.meter.todayCostPhp));
+        setText('en-month-cost', fmtPhp(d.meter.monthCostPhp));
+        setText('en-total-cost', fmtPhp(d.meter.totalCostPhp));
+        setText('en-rate-label', fmtPhp(d.meter.ratePhp));
+
+        setText('en-live-power', `${Number(d.power).toFixed(1)} mW`);
+        setText('en-live-voltage', `${Number(d.voltage).toFixed(2)} V`);
+        setText('en-live-current', `${Number(d.current).toFixed(1)} mA`);
+        setText('en-live-nodes', `${modeLabel} · N2 ${d.node2Online ? 'On' : 'Off'}`);
+        setText('en-live-rtc', d.rtcTime);
+
+        const rateInput = document.getElementById('en-rate-input');
+        if (rateInput && !editingRate) {
+            rateInput.value = Number(d.meter.ratePhp).toFixed(2);
+        }
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (c) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    async function loadLogs() {
+        const tbody = document.getElementById('en-logs-tbody');
+        const chart = document.getElementById('en-bar-chart');
+        const caption = document.getElementById('en-chart-caption');
+        const api = window.LightSenseESP32;
+        if (!api || !tbody) return;
+
+        try {
+            const rows = await api.fetchLogs();
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-xs text-stone-400">No historical energy logs returned yet.</td></tr>';
+                return;
+            }
+
+            // Populate historical table (newest first)
+            tbody.innerHTML = rows.map((r) => `
+                <tr class="hover:bg-white/5 transition">
+                    <td class="metric py-2.5 pr-3 font-semibold text-white">${escapeHtml(r.date)}</td>
+                    <td class="metric py-2.5 px-3 text-right text-stone-200">${Number(r.wh).toFixed(2)} Wh</td>
+                    <td class="metric py-2.5 px-3 text-right text-stone-200">${Number(r.kwh).toFixed(4)} kWh</td>
+                    <td class="metric py-2.5 px-3 text-right text-stone-400">${api.formatPhp(r.ratePhp)}</td>
+                    <td class="metric py-2.5 pl-3 text-right font-bold text-brand">${api.formatPhp(r.costPhp)}</td>
+                </tr>
+            `).join('');
+
+            // Update daily bar chart with up to the last 7 log entries
+            if (chart) {
+                const recent = rows.slice(-7);
+                const maxKwh = Math.max(0.0001, ...recent.map((r) => Number(r.kwh) || 0));
+                chart.innerHTML = recent.map((r, i) => {
+                    const isLast = i === recent.length - 1;
+                    const pct = Math.max(6, Math.round(((Number(r.kwh) || 0) / maxKwh) * 100));
+                    const label = r.date.length >= 10 ? r.date.slice(5) : r.date;
+                    return `
+                        <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                            <span class="metric text-[11px] ${isLast ? 'text-brand font-bold' : 'text-stone-400'}">${Number(r.kwh).toFixed(3)}</span>
+                            <div class="w-full rounded-t-md transition-all duration-300 ${isLast ? 'bg-brand shadow-sm shadow-brand/40' : 'bg-white/15 hover:bg-white/25'}" style="height: ${pct}%"></div>
+                            <span class="metric text-xs ${isLast ? 'font-bold text-white' : 'text-stone-400'}">${escapeHtml(label)}</span>
+                        </div>
+                    `;
+                }).join('');
+                if (caption) caption.textContent = `Showing ${recent.length} latest day(s) from ESP32 /api/logs (kWh).`;
+            }
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-xs text-ember">Could not load logs from ${escapeHtml(api.getBaseUrl())}/api/logs</td></tr>`;
+        }
+    }
+
+    const rateInput = document.getElementById('en-rate-input');
+    if (rateInput) {
+        rateInput.addEventListener('focus', () => { editingRate = true; });
+        rateInput.addEventListener('blur', () => { editingRate = false; });
+    }
+
+    document.getElementById('en-rate-save-btn')?.addEventListener('click', async () => {
+        const val = parseFloat(rateInput?.value ?? '');
+        if (!Number.isFinite(val) || val < 0) {
+            toast('error', 'Enter a valid PHP tariff rate (e.g. 15.59).');
+            return;
+        }
+        try {
+            await window.LightSenseESP32.sendControl({ ratePhp: val });
+            toast('success', `PHP tariff updated to ₱${val.toFixed(2)}/kWh`);
+        } catch (err) {
+            toast('error', `Could not update tariff: ${err.message}`);
+        }
+    });
+
+    document.getElementById('en-meter-reset-btn')?.addEventListener('click', async () => {
+        if (!window.confirm('Reset the ESP32 PHP electricity meter?')) return;
+        try {
+            await window.LightSenseESP32.sendControl({ resetMeter: true });
+            toast('success', 'Electricity meter reset.');
+            loadLogs();
+        } catch (err) {
+            toast('error', `Could not reset meter: ${err.message}`);
+        }
+    });
+
+    document.getElementById('en-logs-refresh-btn')?.addEventListener('click', loadLogs);
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.LightSenseESP32) {
+            window.LightSenseESP32.onStatus(bindStatus);
+            loadLogs();
+        }
+    });
+})();
+</script>
+    </x-slot:scripts>
 </x-layouts.dashboard>

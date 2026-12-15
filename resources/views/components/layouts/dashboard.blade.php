@@ -253,6 +253,28 @@
             @endisset
         </header>
 
+        {{-- ESP32 Disconnected Banner (shown automatically when GET /api/status fails) --}}
+        <div id="esp32-disconnected-banner"
+             role="alert"
+             class="hidden mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ember/40 bg-ember/10 px-4 py-3 text-xs text-white">
+            <div class="flex min-w-0 items-center gap-2.5">
+                <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-ember/20 text-ember">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                </span>
+                <div class="min-w-0">
+                    <p class="font-bold text-white">ESP32 LightSense Master Disconnected</p>
+                    <p data-esp32-error class="metric truncate text-[11px] text-stone-300">Unable to reach http://192.168.4.1/api/status — retrying every 1s…</p>
+                </div>
+            </div>
+            <button type="button"
+                    onclick="window.LightSenseESP32?.refreshStatus()"
+                    class="btn btn-outline !py-1 !px-2.5 !text-[11px] shrink-0">
+                Retry now
+            </button>
+        </div>
+
         {{ $slot }}
     </main>
 </div>

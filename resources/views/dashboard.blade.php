@@ -5,6 +5,11 @@
 <x-layouts.dashboard title="Overview" :heading="$room['name']" :sub="$sub" :live="$online">
     <x-slot:actions>
         <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+            <span id="esp32-status-pill"
+                  class="metric inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1 text-[10px] font-bold text-stone-400">
+                <span data-esp32-dot class="size-1.5 rounded-full bg-stone-500"></span>
+                <span data-esp32-label>ESP32 Connecting…</span>
+            </span>
             @if ($devices->count() > 1)
                 <form method="GET" action="{{ route('dashboard') }}">
                     <select name="device" onchange="this.form.submit()" class="metric w-full max-w-full rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-xs text-white focus:border-brand focus:outline-none sm:w-auto" aria-label="Choose a room node">
@@ -14,21 +19,20 @@
                     </select>
                 </form>
             @endif
-            @if ($isStaff && $devices->isNotEmpty())
-                <button type="button"
-                        onclick="document.getElementById('emergency-shutdown-dialog').showModal()"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-ember px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-ember-dark focus:outline-none">
-                    <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path d="M12 2v8M18.36 6.64a9 9 0 11-12.73 0"/>
-                    </svg>
-                    Emergency Shutdown
-                </button>
-            @endif
+            <button type="button"
+                    id="esp32-emergency-toggle-btn"
+                    onclick="document.getElementById('emergency-shutdown-dialog').showModal()"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-ember px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-ember-dark focus:outline-none">
+                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M12 2v8M18.36 6.64a9 9 0 11-12.73 0"/>
+                </svg>
+                <span id="esp32-emergency-btn-label">Emergency Shutdown</span>
+            </button>
         </div>
     </x-slot:actions>
 
     {{-- Readouts: Telemetry & occupancy metric panels --}}
-    <section class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section data-esp32-poll class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div class="rounded-xl border border-line bg-panel-2 p-4">
             <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Presence</p>
             <p id="ov-presence" class="metric mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">{{ $room['presence'] }}</p>
@@ -51,7 +55,7 @@
                 <span id="ov-online-dot" class="size-2 rounded-full {{ $online ? 'bg-live pulse-live' : 'bg-white/20' }}"></span>
             </p>
             <p id="ov-power" class="metric mt-2 break-words text-2xl font-bold tracking-tight {{ $online ? 'text-brand pulse-live' : 'text-stone-300' }} sm:text-3xl">
-                <span id="ov-power-val">{{ $room['power_w'] }}</span><span class="ml-1 text-sm font-normal text-stone-400">W</span>
+                <span id="ov-power-val">{{ $room['power_w'] }}</span><span id="ov-power-unit" class="ml-1 text-sm font-normal text-stone-400">mW</span>
             </p>
             <p class="metric mt-3 text-[11px] text-stone-400">Bus voltage: <span id="ov-voltage" class="text-white">{{ $room['voltage'] }} V</span></p>
         </div>
@@ -59,9 +63,9 @@
         <div class="rounded-xl border border-line bg-panel-2 p-4">
             <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Energy today</p>
             <p class="metric mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                <span id="ov-today-kwh">{{ $room['today_kwh'] }}</span><span class="ml-1 text-sm font-normal text-stone-400">kWh</span>
+                <span id="ov-today-kwh">{{ $room['today_kwh'] }}</span><span id="ov-today-unit" class="ml-1 text-sm font-normal text-stone-400">Wh</span>
             </p>
-            <p class="metric mt-3 text-[11px] text-stone-400">This month: <span id="ov-month-kwh" class="text-white">{{ $room['month_kwh'] }} kWh</span></p>
+            <p class="metric mt-3 text-[11px] text-stone-400">Today cost: <span id="ov-today-cost" class="text-brand">₱0.00</span> · Month: <span id="ov-month-kwh" class="text-white">₱0.00</span></p>
         </div>
     </section>
 
@@ -79,13 +83,13 @@
                 @foreach ([10, 34, 58, 82, 106] as $y)
                     <line x1="0" x2="400" y1="{{ $y }}" y2="{{ $y }}" stroke="#2c2d33" stroke-width="1"/>
                 @endforeach
-                <polyline fill="none" stroke="#f5a524" stroke-width="2.5" points="{{ $chartPoints }}"/>
+                <polyline id="ov-power-polyline" fill="none" stroke="#f5a524" stroke-width="2.5" points="{{ $chartPoints }}"/>
             </svg>
             <div class="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 @foreach ([
                     ['Bus voltage', '<span id="ov-voltage2">'.$room['voltage'].' V</span>'],
-                    ['Current', '<span id="ov-current">'.number_format($room['current'], 3).' A</span>'],
-                    ['Energy this month', '<span id="ov-month-kwh2">'.$room['month_kwh'].' kWh</span>']
+                    ['Current', '<span id="ov-current">'.number_format($room['current'], 3).' mA</span>'],
+                    ['PHP Meter (Total)', '<span id="ov-month-kwh2">₱0.00</span>']
                 ] as [$k, $v])
                     <div class="rounded-lg border border-line/40 bg-ink/60 p-3">
                         <p class="text-[10px] uppercase tracking-wider text-stone-400">{{ $k }}</p>
@@ -99,37 +103,44 @@
         <div class="rounded-xl border border-line bg-panel-2 p-5 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between">
-                    <h2 class="text-sm font-bold text-white">Sensor & Node Telemetry</h2>
-                    <span class="metric rounded-md bg-brand/15 px-2 py-0.5 text-[10px] font-bold text-brand">
+                    <h2 class="text-sm font-bold text-white">Sensor &amp; Node Telemetry</h2>
+                    <span id="ov-mode-badge" class="metric rounded-md bg-brand/15 px-2 py-0.5 text-[10px] font-bold text-brand">
                         INA219
                     </span>
                 </div>
 
-                <div class="mt-5 space-y-3.5">
-                    <div class="flex items-center justify-between text-xs border-b border-line/60 pb-2.5">
-                        <span class="text-stone-400">Active Location</span>
-                        <span class="metric font-semibold text-white">
-                            {{ $room['name'] }}
+                <div class="mt-5 space-y-3">
+                    <div class="flex items-center justify-between text-xs border-b border-line/60 pb-2">
+                        <span class="text-stone-400">System Mode</span>
+                        <span id="ov-mode-name" class="metric font-semibold text-brand">
+                            —
                         </span>
                     </div>
 
-                    <div class="flex items-center justify-between text-xs border-b border-line/60 pb-2.5">
-                        <span class="text-stone-400">Node Connectivity</span>
-                        <span class="metric font-semibold {{ $online ? 'text-brand' : 'text-stone-500' }}">
+                    <div class="flex items-center justify-between text-xs border-b border-line/60 pb-2">
+                        <span class="text-stone-400">Node 2 Status</span>
+                        <span id="ov-node2-status" class="metric font-semibold {{ $online ? 'text-brand' : 'text-stone-500' }}">
                             {{ $online ? 'Online' : 'Offline' }}
                         </span>
                     </div>
 
-                    <div class="flex items-center justify-between text-xs border-b border-line/60 pb-2.5">
-                        <span class="text-stone-400">Sensor Module</span>
-                        <span class="metric font-semibold text-white">
-                            INA219 (DC Power Monitor)
+                    <div class="flex items-center justify-between text-xs border-b border-line/60 pb-2">
+                        <span class="text-stone-400">Bulb 1 / Bulb 2</span>
+                        <span id="ov-bulbs-summary" class="metric font-semibold text-white">
+                            0% / 0%
+                        </span>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs border-b border-line/60 pb-2">
+                        <span class="text-stone-400">PHP Tariff Rate</span>
+                        <span id="ov-rate-php" class="metric font-semibold text-white">
+                            ₱0.00 / kWh
                         </span>
                     </div>
 
                     <div class="flex items-center justify-between text-xs">
                         <span class="text-stone-400">Ambient Sensor</span>
-                        <span class="metric font-semibold text-white">
+                        <span id="ov-ambient-summary" class="metric font-semibold text-white">
                             {{ $room['brightness_lux'] }} lux
                         </span>
                     </div>
@@ -263,7 +274,6 @@
         </div>
     </section>
 
-@if ($isStaff && $devices->isNotEmpty())
     <dialog id="emergency-shutdown-dialog" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-ember/40 bg-panel-2 p-6 text-white shadow-2xl">
         <div class="flex items-start gap-3">
             <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-ember/15 text-ember">
@@ -272,137 +282,220 @@
                 </svg>
             </span>
             <div class="min-w-0 flex-1">
-                <h3 class="text-base font-bold text-white">Emergency Shutdown</h3>
-                <p class="mt-1.5 text-xs leading-relaxed text-stone-300">
-                    This will immediately switch <span class="font-semibold text-white">all {{ $devices->count() }} lighting node(s)</span> to <span class="font-semibold text-ember">Manual OFF</span>. Sensors and active schedules will be overridden until restored from the Control Panel.
+                <h3 id="esp32-emergency-dialog-title" class="text-base font-bold text-white">Emergency Shutdown</h3>
+                <p id="esp32-emergency-dialog-body" class="mt-1.5 text-xs leading-relaxed text-stone-300">
+                    This will send <span class="metric font-semibold text-ember">{"emergency": true}</span> to the ESP32 Master at <span class="metric text-white">http://192.168.4.1/api/control</span>, immediately turning off outputs until reset.
                 </p>
             </div>
         </div>
 
-        <form method="POST" action="{{ route('dashboard.emergency-shutdown') }}" class="mt-6 flex flex-wrap justify-end gap-2">
-            @csrf
+        <div class="mt-6 flex flex-wrap justify-end gap-2">
             <button type="button"
                     onclick="document.getElementById('emergency-shutdown-dialog').close()"
                     class="btn btn-outline btn-sm">
                 Cancel
             </button>
-            <button type="submit"
+            <button type="button"
+                    id="esp32-emergency-confirm-btn"
                     class="btn btn-sm bg-ember text-white hover:bg-ember-dark">
                 Confirm Shutdown
             </button>
-        </form>
+        </div>
     </dialog>
-@endif
 
 <x-slot:scripts>
 <script>
 (function () {
     'use strict';
 
-    const DEVICE_ID = {{ $device?->id ?? 'null' }};
-    if (!DEVICE_ID) return; // no device, nothing to poll
-
-    const CSRF = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+    const toast = (type, msg) => window.LightSenseToast?.show({ type, message: msg });
+    const powerHistory = [];
+    const MAX_POINTS = 24;
+    let currentEmergency = false;
 
     function setText(id, val) {
         const el = document.getElementById(id);
         if (el) el.textContent = val;
     }
-    function setHtml(id, val) {
-        const el = document.getElementById(id);
-        if (el) el.innerHTML = val;
+
+    function updatePowerChart(powerMw) {
+        powerHistory.push(Number(powerMw) || 0);
+        if (powerHistory.length > MAX_POINTS) powerHistory.shift();
+
+        const poly = document.getElementById('ov-power-polyline');
+        if (!poly) return;
+        if (powerHistory.length < 2) {
+            poly.setAttribute('points', '0,106 400,106');
+            return;
+        }
+        const max = Math.max(100, ...powerHistory);
+        const step = 400 / (powerHistory.length - 1);
+        const pts = powerHistory
+            .map((p, i) => `${(i * step).toFixed(1)},${(106 - (p / max) * 96).toFixed(1)}`)
+            .join(' ');
+        poly.setAttribute('points', pts);
     }
 
-    async function refreshOverview() {
+    function renderEmergencyState(emergency) {
+        currentEmergency = Boolean(emergency);
+        const btn = document.getElementById('esp32-emergency-toggle-btn');
+        const btnLabel = document.getElementById('esp32-emergency-btn-label');
+        const dialogTitle = document.getElementById('esp32-emergency-dialog-title');
+        const dialogBody = document.getElementById('esp32-emergency-dialog-body');
+        const confirmBtn = document.getElementById('esp32-emergency-confirm-btn');
+
+        if (currentEmergency) {
+            if (btn) btn.className = 'inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-black shadow-xs transition hover:brightness-105 focus:outline-none';
+            if (btnLabel) btnLabel.textContent = 'Reset Emergency Stop';
+            if (dialogTitle) dialogTitle.textContent = 'Reset Emergency Stop';
+            if (dialogBody) dialogBody.innerHTML = 'Emergency stop is currently <span class="font-semibold text-ember">ACTIVE</span>. Confirming will send <span class="metric font-semibold text-brand">{"emergency": false}</span> to resume normal operation.';
+            if (confirmBtn) {
+                confirmBtn.textContent = 'Reset Emergency';
+                confirmBtn.className = 'btn btn-sm btn-primary';
+            }
+        } else {
+            if (btn) btn.className = 'inline-flex items-center gap-1.5 rounded-lg bg-ember px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-ember-dark focus:outline-none';
+            if (btnLabel) btnLabel.textContent = 'Emergency Shutdown';
+            if (dialogTitle) dialogTitle.textContent = 'Emergency Shutdown';
+            if (dialogBody) dialogBody.innerHTML = 'This will send <span class="metric font-semibold text-ember">{"emergency": true}</span> to the ESP32 Master at <span class="metric text-white">http://192.168.4.1/api/control</span>, immediately turning off outputs until reset.';
+            if (confirmBtn) {
+                confirmBtn.textContent = 'Confirm Shutdown';
+                confirmBtn.className = 'btn btn-sm bg-ember text-white hover:bg-ember-dark';
+            }
+        }
+    }
+
+    function bindStatus(d) {
+        const api = window.LightSenseESP32;
+        const fmtPhp = api ? api.formatPhp : (v) => `₱${Number(v || 0).toFixed(2)}`;
+
+        // Presence / motion
+        const presenceText = d.motion ? 'Occupied' : 'Empty';
+        setText('ov-presence', presenceText);
+        setText('ov-last-movement', d.motion ? 'Motion detected now' : 'No motion detected');
+
+        // Ambient brightness (lux)
+        const luxVal = Number(d.lux).toFixed(1);
+        setText('ov-lux', luxVal);
+        setText('ov-ambient-summary', `${luxVal} lux`);
+        const luxPct = Math.min(100, Math.max(0, Math.round((Number(d.lux) / 1000) * 100)));
+        const bar = document.getElementById('ov-lux-bar');
+        if (bar) bar.style.width = `${luxPct}%`;
+
+        // Power (mW), Voltage (V), Current (mA)
+        setText('ov-power-val', Number(d.power).toFixed(1));
+        setText('ov-power-unit', 'mW');
+        setText('ov-voltage', `${Number(d.voltage).toFixed(2)} V`);
+        setText('ov-voltage2', `${Number(d.voltage).toFixed(2)} V`);
+        setText('ov-current', `${Number(d.current).toFixed(1)} mA`);
+        updatePowerChart(d.power);
+
+        const dot = document.getElementById('ov-online-dot');
+        if (dot) dot.className = 'size-2 rounded-full ' + (d.emergency ? 'bg-ember' : 'bg-live pulse-live');
+        const powerEl = document.getElementById('ov-power');
+        if (powerEl) {
+            powerEl.className = 'metric mt-2 break-words text-2xl font-bold tracking-tight sm:text-3xl ' +
+                (d.emergency ? 'text-ember' : 'text-brand pulse-live');
+        }
+
+        // PHP Electricity Meter
+        setText('ov-today-kwh', Number(d.meter.todayWh).toFixed(2));
+        setText('ov-today-unit', 'Wh');
+        setText('ov-today-cost', fmtPhp(d.meter.todayCostPhp));
+        setText('ov-month-kwh', fmtPhp(d.meter.monthCostPhp));
+        setText('ov-month-kwh2', fmtPhp(d.meter.totalCostPhp));
+        setText('ov-rate-php', `${fmtPhp(d.meter.ratePhp)} / kWh`);
+
+        // System & Mode + Bulbs
+        const modeLabel = d.modeName || (api?.MODE_LABELS[d.mode] ?? `Mode ${d.mode}`);
+        setText('ov-mode-name', d.emergency ? `${modeLabel} (EMERGENCY)` : modeLabel);
+        setText('ov-mode-badge', d.emergency ? 'EMERGENCY' : modeLabel.toUpperCase());
+        const modeBadge = document.getElementById('ov-mode-badge');
+        if (modeBadge) {
+            modeBadge.className = 'metric rounded-md px-2 py-0.5 text-[10px] font-bold ' +
+                (d.emergency ? 'bg-ember/20 text-ember' : 'bg-brand/15 text-brand');
+        }
+
+        const node2El = document.getElementById('ov-node2-status');
+        if (node2El) {
+            node2El.textContent = d.node2Online ? 'Online' : 'Offline';
+            node2El.className = 'metric font-semibold ' + (d.node2Online ? 'text-brand' : 'text-stone-500');
+        }
+        setText('ov-bulbs-summary', `${d.b1}% / ${d.b2}%`);
+
+        // Hardware Status cards
+        const activeClass = 'metric rounded px-1.5 py-0.5 text-[10px] font-bold bg-brand/15 text-brand';
+        const idleClass = 'metric rounded px-1.5 py-0.5 text-[10px] font-bold bg-white/10 text-stone-400';
+        const alertClass = 'metric rounded px-1.5 py-0.5 text-[10px] font-bold bg-ember/20 text-ember';
+
+        ['hw-pir-pill', 'hw-lux-pill', 'hw-ina219-pill'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.textContent = 'Active';
+                el.className = activeClass;
+            }
+        });
+
+        setText('hw-pir-state', presenceText);
+        setText('hw-pir-detail', d.motion ? 'Sensor triggered' : 'Standby');
+        setText('hw-lux-val', luxVal);
+        setText('hw-lux-detail', `Bulbs: B1 ${d.b1}% · B2 ${d.b2}%`);
+        setText('hw-ina219-val', `${Number(d.voltage).toFixed(2)} V`);
+        setText('hw-ina219-detail', `${Number(d.power).toFixed(1)} mW · ${Number(d.current).toFixed(1)} mA`);
+
+        const espPill = document.getElementById('hw-esp-pill');
+        if (espPill) {
+            espPill.textContent = d.emergency ? 'E-Stop' : 'Online';
+            espPill.className = d.emergency ? alertClass : activeClass;
+        }
+        setText('hw-esp-detail', `Mode: ${modeLabel} (${d.mode})`);
+
+        const rtcPill = document.getElementById('hw-rtc-pill');
+        if (rtcPill) {
+            rtcPill.textContent = d.node2Online ? 'Node2 OK' : 'Synced';
+            rtcPill.className = d.node2Online ? activeClass : idleClass;
+        }
+        setText('hw-rtc-time', d.rtcTime);
+        setText('hw-rtc-detail', `Node 2: ${d.node2Online ? 'Online' : 'Offline'}`);
+
+        const nodeBadge = document.getElementById('hw-node-badge');
+        if (nodeBadge) {
+            nodeBadge.className = 'metric inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[10px] font-bold ' +
+                (d.emergency ? 'bg-ember/20 text-ember' : 'bg-brand/15 text-brand');
+            nodeBadge.innerHTML = '<span class="size-1.5 rounded-full ' +
+                (d.emergency ? 'bg-ember' : 'bg-brand pulse-live') + '"></span>' +
+                (d.emergency ? 'Emergency Stop Active' : `Master Online · ${modeLabel}`);
+        }
+
+        renderEmergencyState(d.emergency);
+    }
+
+    document.getElementById('esp32-emergency-confirm-btn')?.addEventListener('click', async () => {
+        const dialog = document.getElementById('emergency-shutdown-dialog');
+        const nextState = !currentEmergency;
         try {
-            const res = await fetch(`/dashboard/overview/status?device=${DEVICE_ID}`, {
-                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF }
-            });
-            if (!res.ok) return;
-            const d = await res.json();
-            if (!d) return;
+            await window.LightSenseESP32.sendControl({ emergency: nextState });
+            dialog?.close();
+            toast(nextState ? 'warning' : 'success', nextState ? 'Emergency stop activated on ESP32.' : 'Emergency stop reset.');
+        } catch (err) {
+            toast('error', `Could not send emergency command: ${err.message}`);
+        }
+    });
 
-            // Presence card
-            setText('ov-presence', d.presence);
-            setText('ov-last-movement', 'Last movement: ' + d.last_movement);
-
-            // Brightness card
-            setText('ov-lux', d.brightness_lux);
-            const bar = document.getElementById('ov-lux-bar');
-            if (bar) bar.style.width = d.brightness_pct + '%';
-
-            // Power card
-            setText('ov-power-val', d.power_w);
-            const dot = document.getElementById('ov-online-dot');
-            if (dot) {
-                dot.className = 'size-2 rounded-full ' + (d.online ? 'bg-live pulse-live' : 'bg-white/20');
-            }
-            const powerEl = document.getElementById('ov-power');
-            if (powerEl) {
-                powerEl.className = 'metric mt-2 break-words text-2xl font-bold tracking-tight sm:text-3xl ' + (d.online ? 'text-brand pulse-live' : 'text-stone-300');
-            }
-
-            // Energy card
-            setText('ov-today-kwh', d.today_kwh);
-            setText('ov-month-kwh', d.month_kwh + ' kWh');
-
-            // Telemetry sub-cards
-            setText('ov-voltage', d.voltage + ' V');
-            setHtml('ov-voltage2', d.voltage + ' V');
-            setHtml('ov-current', d.current.toFixed(3) + ' A');
-            setHtml('ov-month-kwh2', d.month_kwh + ' kWh');
-
-            // Sensors & Hardware Status
-            const sensorStatus = d.online ? (d.has_data ? 'Active' : 'Waiting') : 'Offline';
-            const sensorClass = !d.online
-                ? 'metric rounded px-1.5 py-0.5 text-[10px] font-bold bg-white/10 text-stone-400'
-                : (d.has_data
-                    ? 'metric rounded px-1.5 py-0.5 text-[10px] font-bold bg-brand/15 text-brand'
-                    : 'metric rounded px-1.5 py-0.5 text-[10px] font-bold bg-white/10 text-stone-300');
-
-            ['hw-pir-pill', 'hw-lux-pill', 'hw-ina219-pill'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) {
-                    el.textContent = sensorStatus;
-                    el.className = sensorClass;
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.LightSenseESP32) {
+            window.LightSenseESP32.onStatus(bindStatus);
+            window.LightSenseESP32.onConnectionChange((isConnected) => {
+                if (!isConnected) {
+                    const nodeBadge = document.getElementById('hw-node-badge');
+                    if (nodeBadge) {
+                        nodeBadge.className = 'metric inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[10px] font-bold bg-ember/15 text-ember';
+                        nodeBadge.innerHTML = '<span class="size-1.5 rounded-full bg-ember"></span>Master Disconnected';
+                    }
                 }
             });
-
-            setText('hw-pir-state', d.presence);
-            setText('hw-pir-detail', 'Last motion: ' + d.last_movement);
-            setText('hw-lux-val', d.brightness_lux);
-            setText('hw-lux-detail', 'Threshold: ' + d.threshold_lux + ' lux');
-            setText('hw-ina219-val', d.voltage + ' V');
-            setText('hw-ina219-detail', d.power_w + ' W · ' + d.current.toFixed(3) + ' A');
-
-            const espPill = document.getElementById('hw-esp-pill');
-            if (espPill) {
-                espPill.textContent = d.online ? 'Online' : 'Offline';
-                espPill.className = 'metric rounded px-1.5 py-0.5 text-[10px] font-bold ' + (d.online ? 'bg-brand/15 text-brand' : 'bg-white/10 text-stone-400');
-            }
-            const modeLabel = d.mode === 'manual' ? ('Manual (' + (d.manual_on ? 'ON' : 'OFF') + ')') : 'Automatic';
-            setText('hw-esp-detail', 'Mode: ' + modeLabel);
-
-            const rtcPill = document.getElementById('hw-rtc-pill');
-            if (rtcPill) {
-                rtcPill.textContent = d.online ? 'Synced' : 'Standby';
-                rtcPill.className = 'metric rounded px-1.5 py-0.5 text-[10px] font-bold ' + (d.online ? 'bg-brand/15 text-brand' : 'bg-white/10 text-stone-400');
-            }
-            setText('hw-rtc-time', d.rtc_time);
-            setText('hw-rtc-detail', 'Last sync: ' + d.last_seen);
-
-            const nodeBadge = document.getElementById('hw-node-badge');
-            if (nodeBadge) {
-                nodeBadge.className = 'metric inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[10px] font-bold ' + (d.online ? 'bg-brand/15 text-brand' : 'bg-white/10 text-stone-400');
-                nodeBadge.innerHTML = '<span class="size-1.5 rounded-full ' + (d.online ? 'bg-brand pulse-live' : 'bg-stone-500') + '"></span>' + (d.online ? 'Node Online' : 'Node Offline');
-            }
-
-        } catch (_) { /* silent on network error */ }
-    }
-
-    // Poll every 15 s (same as Control Panel)
-    refreshOverview();
-    setInterval(refreshOverview, 15_000);
+        }
+    });
 })();
 </script>
 </x-slot:scripts>

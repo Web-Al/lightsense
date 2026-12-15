@@ -7,13 +7,153 @@
     :live="true">
 
     <x-slot:actions>
-        {{-- Live-refresh badge --}}
-        <span id="refresh-badge"
-              class="metric flex items-center gap-1.5 rounded-sm border border-line bg-panel px-2.5 py-1 text-[10px] text-stone-500">
-            <span class="size-1.5 rounded-full bg-live pulse-live"></span>
-            Auto-refresh every 15 s
-        </span>
+        <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+            <span id="esp32-status-pill"
+                  class="metric inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1 text-[10px] font-bold text-stone-400">
+                <span data-esp32-dot class="size-1.5 rounded-full bg-stone-500"></span>
+                <span data-esp32-label>ESP32 Connecting…</span>
+            </span>
+            <span id="refresh-badge"
+                  class="metric flex items-center gap-1.5 rounded-sm border border-line bg-panel px-2.5 py-1 text-[10px] text-stone-500">
+                <span class="size-1.5 rounded-full bg-live pulse-live"></span>
+                Live 1000ms poll
+            </span>
+        </div>
     </x-slot:actions>
+
+    {{-- ESP32 LightSense Master Live Control Panel --}}
+    <section data-esp32-poll class="mt-4 rounded-xl border border-line bg-panel-2 overflow-hidden shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 pt-4 pb-3">
+            <div class="min-w-0">
+                <h2 class="text-sm font-bold text-white">ESP32 LightSense Master</h2>
+                <p class="metric text-[11px] text-stone-400">
+                    http://192.168.4.1 &middot; RTC: <span id="ctrl-rtc-time" class="text-stone-200">—</span>
+                    &middot; Node 2: <span id="ctrl-node2-pill" class="text-stone-400">Offline</span>
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="ctrl-mode-pill" class="metric rounded-md bg-brand/15 px-2 py-0.5 text-[10px] font-bold text-brand">—</span>
+                <button type="button"
+                        id="ctrl-emergency-btn"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-ember px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-ember-dark focus:outline-none">
+                    <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M12 2v8M18.36 6.64a9 9 0 11-12.73 0"/>
+                    </svg>
+                    <span id="ctrl-emergency-label">Emergency Stop</span>
+                </button>
+            </div>
+        </div>
+
+        {{-- Live sensor strip --}}
+        <dl class="grid grid-cols-2 sm:grid-cols-5 gap-px border-b border-line bg-line">
+            <div class="bg-ink/70 px-3 py-2.5">
+                <dt class="metric text-[9px] font-bold text-stone-400 uppercase tracking-wider">LUX</dt>
+                <dd id="ctrl-lux" class="metric text-xs font-semibold text-white">—</dd>
+            </div>
+            <div class="bg-ink/70 px-3 py-2.5">
+                <dt class="metric text-[9px] font-bold text-stone-400 uppercase tracking-wider">MOTION</dt>
+                <dd id="ctrl-motion" class="metric text-xs font-semibold text-white">—</dd>
+            </div>
+            <div class="bg-ink/70 px-3 py-2.5">
+                <dt class="metric text-[9px] font-bold text-stone-400 uppercase tracking-wider">VOLTAGE</dt>
+                <dd id="ctrl-voltage" class="metric text-xs font-semibold text-white">—</dd>
+            </div>
+            <div class="bg-ink/70 px-3 py-2.5">
+                <dt class="metric text-[9px] font-bold text-stone-400 uppercase tracking-wider">CURRENT</dt>
+                <dd id="ctrl-current" class="metric text-xs font-semibold text-white">—</dd>
+            </div>
+            <div class="bg-ink/70 px-3 py-2.5 col-span-2 sm:col-span-1">
+                <dt class="metric text-[9px] font-bold text-stone-400 uppercase tracking-wider">POWER</dt>
+                <dd id="ctrl-power" class="metric text-xs font-semibold text-brand">—</dd>
+            </div>
+        </dl>
+
+        <div class="grid gap-5 p-4 lg:grid-cols-3">
+            {{-- Mode switch (0=Manual, 1=Auto, 2=Hybrid Schedule) --}}
+            <div class="flex flex-col gap-3">
+                <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Operating Mode</p>
+                <div class="inline-flex flex-wrap rounded-lg border border-line overflow-hidden text-xs font-semibold" role="group" aria-label="ESP32 Operating Mode">
+                    <button type="button" data-esp-mode="0"
+                            class="esp-mode-btn flex-1 px-3 py-2 transition bg-panel-2 text-stone-300 hover:text-white hover:bg-white/5">
+                        Manual
+                    </button>
+                    <button type="button" data-esp-mode="1"
+                            class="esp-mode-btn flex-1 border-l border-line px-3 py-2 transition bg-panel-2 text-stone-300 hover:text-white hover:bg-white/5">
+                        Auto
+                    </button>
+                    <button type="button" data-esp-mode="2"
+                            class="esp-mode-btn flex-1 border-l border-line px-3 py-2 transition bg-panel-2 text-stone-300 hover:text-white hover:bg-white/5">
+                        Hybrid
+                    </button>
+                </div>
+                <p class="text-[11px] text-stone-400">
+                    Sends <span class="metric text-stone-200">{"mode": 0|1|2}</span> to <span class="metric text-stone-200">/api/control</span> and refreshes status immediately.
+                </p>
+            </div>
+
+            {{-- Bulb 1 & Bulb 2 brightness sliders/toggles --}}
+            <div class="flex flex-col gap-4">
+                <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Bulb Brightness (0–100%)</p>
+
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between gap-2">
+                        <label for="esp-b1-slider" class="text-xs font-semibold text-white">Bulb 1 (b1)</label>
+                        <div class="flex items-center gap-1.5">
+                            <span id="esp-b1-val" class="metric text-xs font-bold text-brand">0%</span>
+                            <button type="button" data-esp-bulb-toggle="b1" class="btn btn-outline !py-0.5 !px-2 !text-[10px]">Toggle</button>
+                        </div>
+                    </div>
+                    <input id="esp-b1-slider" type="range" min="0" max="100" step="1" value="0"
+                           class="w-full accent-brand cursor-pointer" aria-label="Bulb 1 brightness">
+                </div>
+
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between gap-2">
+                        <label for="esp-b2-slider" class="text-xs font-semibold text-white">Bulb 2 (b2)</label>
+                        <div class="flex items-center gap-1.5">
+                            <span id="esp-b2-val" class="metric text-xs font-bold text-brand">0%</span>
+                            <button type="button" data-esp-bulb-toggle="b2" class="btn btn-outline !py-0.5 !px-2 !text-[10px]">Toggle</button>
+                        </div>
+                    </div>
+                    <input id="esp-b2-slider" type="range" min="0" max="100" step="1" value="0"
+                           class="w-full accent-brand cursor-pointer" aria-label="Bulb 2 brightness">
+                </div>
+            </div>
+
+            {{-- PHP Electricity Tariff & Meter Reset --}}
+            <div class="flex flex-col gap-3">
+                <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">PHP Electricity Meter</p>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div class="rounded-lg border border-line/60 bg-ink/60 px-2.5 py-2">
+                        <p class="text-[10px] text-stone-400">Today</p>
+                        <p id="ctrl-meter-today" class="metric font-semibold text-white">₱0.00</p>
+                    </div>
+                    <div class="rounded-lg border border-line/60 bg-ink/60 px-2.5 py-2">
+                        <p class="text-[10px] text-stone-400">This Month</p>
+                        <p id="ctrl-meter-month" class="metric font-semibold text-white">₱0.00</p>
+                    </div>
+                    <div class="rounded-lg border border-line/60 bg-ink/60 px-2.5 py-2">
+                        <p class="text-[10px] text-stone-400">Today Energy</p>
+                        <p id="ctrl-meter-wh" class="metric font-semibold text-brand">0.00 Wh</p>
+                    </div>
+                    <div class="rounded-lg border border-line/60 bg-ink/60 px-2.5 py-2">
+                        <p class="text-[10px] text-stone-400">Total Cost</p>
+                        <p id="ctrl-meter-total" class="metric font-semibold text-white">₱0.00</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-end gap-2">
+                    <div class="min-w-0 flex-1">
+                        <label for="esp-rate-input" class="mb-1 block text-[10px] font-semibold text-stone-400 uppercase tracking-wider">Tariff (₱ / kWh)</label>
+                        <input id="esp-rate-input" type="number" step="0.01" min="0" placeholder="15.59"
+                               class="metric w-full rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs text-white focus:border-brand focus:outline-none">
+                    </div>
+                    <button type="button" id="esp-rate-save-btn" class="btn btn-primary !py-1.5 !px-3 !text-xs">Save Rate</button>
+                    <button type="button" id="esp-meter-reset-btn" class="btn btn-outline !py-1.5 !px-3 !text-xs text-ember border-ember/40 hover:bg-ember/10">Reset Meter</button>
+                </div>
+            </div>
+        </div>
+    </section>
 
     @if ($devices->isEmpty())
         <div class="mt-6 rounded-xl border border-dashed border-line bg-panel-2/50 p-10 text-center">
@@ -450,6 +590,273 @@
     // Initial poll + recurring every 15 s
     refreshStatus();
     setInterval(refreshStatus, 15_000);
+
+    /* ------------------------------------------------------------------ */
+    /*  ESP32 Master API Controls (POST /api/control + 1000ms status sync) */
+    /* ------------------------------------------------------------------ */
+
+    let isDraggingB1 = false;
+    let isDraggingB2 = false;
+    let dragTimerB1 = null;
+    let dragTimerB2 = null;
+    let inputDebounceB1 = null;
+    let inputDebounceB2 = null;
+    let espSavingB1 = false;
+    let espSavingB2 = false;
+    let espEditingRate = false;
+    let espEmergency = false;
+    let espMode = 0;
+    let espB1 = 0;
+    let espB2 = 0;
+
+    const setElText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    };
+
+    function applyEspStatus(d) {
+        const api = window.LightSenseESP32;
+        const fmtPhp = api ? api.formatPhp : (v) => `₱${Number(v || 0).toFixed(2)}`;
+        const modeLabel = d.modeName || (api?.MODE_LABELS[d.mode] ?? `Mode ${d.mode}`);
+
+        espEmergency = Boolean(d.emergency);
+        espMode = Number(d.mode);
+        espB1 = Math.round(Number(d.b1) || 0);
+        espB2 = Math.round(Number(d.b2) || 0);
+
+        setElText('ctrl-rtc-time', d.rtcTime);
+        setElText('ctrl-mode-pill', d.emergency ? `${modeLabel} · E-STOP` : modeLabel);
+        const modePill = document.getElementById('ctrl-mode-pill');
+        if (modePill) {
+            modePill.className = 'metric rounded-md px-2 py-0.5 text-[10px] font-bold ' +
+                (d.emergency ? 'bg-ember/20 text-ember' : 'bg-brand/15 text-brand');
+        }
+
+        const n2 = document.getElementById('ctrl-node2-pill');
+        if (n2) {
+            n2.textContent = d.node2Online ? 'Online' : 'Offline';
+            n2.className = d.node2Online ? 'text-brand font-semibold' : 'text-stone-400';
+        }
+
+        setElText('ctrl-lux', `${Number(d.lux).toFixed(1)} lx`);
+        setElText('ctrl-motion', d.motion ? 'Yes' : 'No');
+        setElText('ctrl-voltage', `${Number(d.voltage).toFixed(2)} V`);
+        setElText('ctrl-current', `${Number(d.current).toFixed(1)} mA`);
+        setElText('ctrl-power', `${Number(d.power).toFixed(1)} mW`);
+
+        setElText('ctrl-meter-today', fmtPhp(d.meter.todayCostPhp));
+        setElText('ctrl-meter-month', fmtPhp(d.meter.monthCostPhp));
+        setElText('ctrl-meter-wh', `${Number(d.meter.todayWh).toFixed(2)} Wh`);
+        setElText('ctrl-meter-total', fmtPhp(d.meter.totalCostPhp));
+
+        const rateInput = document.getElementById('esp-rate-input');
+        if (rateInput && !espEditingRate) {
+            rateInput.value = Number(d.meter.ratePhp).toFixed(2);
+        }
+
+        // Mode buttons
+        document.querySelectorAll('.esp-mode-btn').forEach((btn) => {
+            const active = Number(btn.dataset.espMode) === Number(d.mode);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            btn.classList.toggle('bg-brand', active);
+            btn.classList.toggle('text-black', active);
+            btn.classList.toggle('font-bold', active);
+            btn.classList.toggle('bg-panel-2', !active);
+            btn.classList.toggle('text-stone-300', !active);
+            btn.classList.toggle('hover:text-white', !active);
+            btn.classList.toggle('hover:bg-white/5', !active);
+        });
+
+        // Bulbs (pause overwriting .value while user is dragging or within 400ms release window)
+        const b1Slider = document.getElementById('esp-b1-slider');
+        if (b1Slider && !isDraggingB1 && !espSavingB1) {
+            b1Slider.value = String(Math.round(Number(d.b1) || 0));
+            setElText('esp-b1-val', `${Math.round(Number(d.b1) || 0)}%`);
+        }
+        const b2Slider = document.getElementById('esp-b2-slider');
+        if (b2Slider && !isDraggingB2 && !espSavingB2) {
+            b2Slider.value = String(Math.round(Number(d.b2) || 0));
+            setElText('esp-b2-val', `${Math.round(Number(d.b2) || 0)}%`);
+        }
+
+        // Emergency button
+        const eBtn = document.getElementById('ctrl-emergency-btn');
+        const eLabel = document.getElementById('ctrl-emergency-label');
+        if (eBtn && eLabel) {
+            if (espEmergency) {
+                eBtn.className = 'inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-black shadow-xs transition hover:brightness-105 focus:outline-none';
+                eLabel.textContent = 'Reset Emergency';
+            } else {
+                eBtn.className = 'inline-flex items-center gap-1.5 rounded-lg bg-ember px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-ember-dark focus:outline-none';
+                eLabel.textContent = 'Emergency Stop';
+            }
+        }
+    }
+
+    async function espControl(payload, successMsg) {
+        try {
+            await window.LightSenseESP32.sendControl(payload);
+            if (successMsg) toast('success', successMsg);
+        } catch (err) {
+            toast('error', `ESP32 control error: ${err.message}`);
+            console.error(err);
+        }
+    }
+
+    // Mode switch
+    document.querySelectorAll('.esp-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const mode = Number(btn.dataset.espMode);
+            const names = { 0: 'Manual', 1: 'Auto', 2: 'Hybrid Schedule' };
+            espControl({ mode }, `Mode set to ${names[mode] ?? mode}`);
+        });
+    });
+
+    function beginDrag(key) {
+        if (key === 'b1') {
+            if (dragTimerB1) { clearTimeout(dragTimerB1); dragTimerB1 = null; }
+            isDraggingB1 = true;
+        } else {
+            if (dragTimerB2) { clearTimeout(dragTimerB2); dragTimerB2 = null; }
+            isDraggingB2 = true;
+        }
+    }
+
+    function scheduleEndDrag(key, delayMs = 400) {
+        if (key === 'b1') {
+            if (dragTimerB1) clearTimeout(dragTimerB1);
+            dragTimerB1 = setTimeout(() => {
+                isDraggingB1 = false;
+                dragTimerB1 = null;
+            }, delayMs);
+        } else {
+            if (dragTimerB2) clearTimeout(dragTimerB2);
+            dragTimerB2 = setTimeout(() => {
+                isDraggingB2 = false;
+                dragTimerB2 = null;
+            }, delayMs);
+        }
+    }
+
+    async function ensureManualMode() {
+        if (espMode !== 0) {
+            await window.LightSenseESP32.sendControl({ mode: 0 });
+            espMode = 0;
+        }
+    }
+
+    async function setBulbBrightness(key, rawVal, label, showToast = true) {
+        const val = Math.max(0, Math.min(100, Math.round(Number(rawVal))));
+        if (key === 'b1') { espSavingB1 = true; espB1 = val; }
+        if (key === 'b2') { espSavingB2 = true; espB2 = val; }
+        try {
+            await ensureManualMode();
+            const payload = key === 'b1' ? { b1: Math.round(Number(val)) } : { b2: Math.round(Number(val)) };
+            await window.LightSenseESP32.sendControl(payload);
+            if (showToast) toast('success', `${label} set to ${val}%`);
+        } catch (err) {
+            if (showToast) toast('error', `ESP32 control error: ${err.message}`);
+            console.error(err);
+        } finally {
+            if (key === 'b1') espSavingB1 = false;
+            if (key === 'b2') espSavingB2 = false;
+            scheduleEndDrag(key, 400);
+        }
+    }
+
+    function bindBulbSlider(sliderEl, key, label, valId) {
+        if (!sliderEl) return;
+
+        ['pointerdown', 'mousedown', 'touchstart'].forEach((evt) => {
+            sliderEl.addEventListener(evt, () => beginDrag(key), { passive: true });
+        });
+
+        ['pointerup', 'mouseup', 'touchend', 'pointercancel'].forEach((evt) => {
+            sliderEl.addEventListener(evt, () => scheduleEndDrag(key, 400), { passive: true });
+        });
+
+        sliderEl.addEventListener('input', () => {
+            beginDrag(key);
+            const val = Math.max(0, Math.min(100, Math.round(Number(sliderEl.value))));
+            setElText(valId, `${val}%`);
+
+            // Debounced live update while dragging
+            if (key === 'b1') {
+                if (inputDebounceB1) clearTimeout(inputDebounceB1);
+                inputDebounceB1 = setTimeout(() => {
+                    inputDebounceB1 = null;
+                    setBulbBrightness('b1', sliderEl.value, label, false);
+                }, 150);
+            } else {
+                if (inputDebounceB2) clearTimeout(inputDebounceB2);
+                inputDebounceB2 = setTimeout(() => {
+                    inputDebounceB2 = null;
+                    setBulbBrightness('b2', sliderEl.value, label, false);
+                }, 150);
+            }
+        });
+
+        sliderEl.addEventListener('change', () => {
+            // Cancel pending debounce so final release value is sent cleanly once
+            if (key === 'b1' && inputDebounceB1) { clearTimeout(inputDebounceB1); inputDebounceB1 = null; }
+            if (key === 'b2' && inputDebounceB2) { clearTimeout(inputDebounceB2); inputDebounceB2 = null; }
+            beginDrag(key);
+            const val = Math.max(0, Math.min(100, Math.round(Number(sliderEl.value))));
+            setElText(valId, `${val}%`);
+            setBulbBrightness(key, val, label, true);
+        });
+    }
+
+    // Bulb sliders
+    bindBulbSlider(document.getElementById('esp-b1-slider'), 'b1', 'Bulb 1', 'esp-b1-val');
+    bindBulbSlider(document.getElementById('esp-b2-slider'), 'b2', 'Bulb 2', 'esp-b2-val');
+
+    // Bulb quick toggles
+    document.querySelectorAll('[data-esp-bulb-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const key = btn.dataset.espBulbToggle;
+            const cur = key === 'b1' ? espB1 : espB2;
+            const next = cur > 0 ? 0 : 100;
+            beginDrag(key);
+            const sliderEl = document.getElementById(key === 'b1' ? 'esp-b1-slider' : 'esp-b2-slider');
+            if (sliderEl) sliderEl.value = String(next);
+            setElText(key === 'b1' ? 'esp-b1-val' : 'esp-b2-val', `${next}%`);
+            setBulbBrightness(key, next, key === 'b1' ? 'Bulb 1' : 'Bulb 2', true);
+        });
+    });
+
+    // Emergency stop / reset
+    document.getElementById('ctrl-emergency-btn')?.addEventListener('click', () => {
+        const next = !espEmergency;
+        espControl({ emergency: next }, next ? 'Emergency stop activated' : 'Emergency stop reset');
+    });
+
+    // Tariff rate input
+    const rateInput = document.getElementById('esp-rate-input');
+    if (rateInput) {
+        rateInput.addEventListener('focus', () => { espEditingRate = true; });
+        rateInput.addEventListener('blur', () => { espEditingRate = false; });
+    }
+    document.getElementById('esp-rate-save-btn')?.addEventListener('click', () => {
+        const val = parseFloat(rateInput?.value ?? '');
+        if (!Number.isFinite(val) || val < 0) {
+            toast('error', 'Enter a valid PHP tariff rate (e.g. 15.59).');
+            return;
+        }
+        espControl({ ratePhp: val }, `PHP tariff updated to ₱${val.toFixed(2)}/kWh`);
+    });
+
+    // Reset meter
+    document.getElementById('esp-meter-reset-btn')?.addEventListener('click', () => {
+        if (!window.confirm('Reset the ESP32 PHP electricity meter?')) return;
+        espControl({ resetMeter: true }, 'Electricity meter reset.');
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.LightSenseESP32) {
+            window.LightSenseESP32.onStatus(applyEspStatus);
+        }
+    });
 
     /* ------------------------------------------------------------------ */
     /*  Button class helper                                                 */
