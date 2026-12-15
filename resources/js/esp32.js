@@ -18,9 +18,28 @@ const MODE_LABELS = {
     2: 'Hybrid Schedule',
 };
 
+function isHttpsRelay() {
+    return !window.LIGHTSENSE_ESP32_URL && window.location.protocol === 'https:';
+}
+
 function getBaseUrl() {
+    if (isHttpsRelay()) {
+        return window.location.origin;
+    }
     const raw = window.LIGHTSENSE_ESP32_URL || DEFAULT_BASE_URL;
     return String(raw).replace(/\/+$/, '');
+}
+
+function getStatusUrl() {
+    return isHttpsRelay()
+        ? `${window.location.origin}/api/lightsense/status`
+        : `${getBaseUrl()}/api/status`;
+}
+
+function getControlUrl() {
+    return isHttpsRelay()
+        ? `${window.location.origin}/api/lightsense/control`
+        : `${getBaseUrl()}/api/control`;
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
@@ -29,7 +48,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_M
     try {
         return await fetch(url, {
             ...options,
-            mode: 'cors',
+            mode: isHttpsRelay() ? 'same-origin' : 'cors',
             cache: 'no-store',
             signal: controller.signal,
         });
@@ -122,7 +141,7 @@ let pollInFlight = false;
 let statusSeq = 0;
 
 async function fetchStatus() {
-    const url = `${getBaseUrl()}/api/status`;
+    const url = getStatusUrl();
     const res = await fetchWithTimeout(url, {
         method: 'GET',
         headers: { Accept: 'application/json' },
@@ -131,6 +150,9 @@ async function fetchStatus() {
         throw new Error(`HTTP ${res.status} from ${url}`);
     }
     const json = await res.json();
+    if (json && json.connected === false) {
+        throw new Error('Waiting for ESP32 cloud push (/api/lightsense)');
+    }
     return normalizeStatus(json);
 }
 
@@ -138,6 +160,7 @@ async function refreshStatus() {
     if (pollInFlight) return lastStatus;
     pollInFlight = true;
     const reqSeq = ++statusSeq;
+    const statusUrl = getStatusUrl();
     try {
         const status = await fetchStatus();
         if (!status) throw new Error('Invalid status JSON payload');
@@ -155,8 +178,10 @@ async function refreshStatus() {
     } catch (err) {
         if (reqSeq !== statusSeq) return null;
         const msg = err?.name === 'AbortError'
-            ? `Timed out contacting ${getBaseUrl()}/api/status`
-            : `Unable to reach ${getBaseUrl()}/api/status`;
+            ? `Timed out contacting ${statusUrl}`
+            : (isHttpsRelay()
+                ? (err?.message || `Waiting for ESP32 push to ${window.location.origin}/api/lightsense`)
+                : `Unable to reach ${statusUrl}`);
         const changed = connected !== false;
         connected = false;
         updateBannerUI(false, msg);
@@ -185,8 +210,8 @@ function sanitizeControlPayload(payload) {
 
 async function sendControl(payload) {
     const cleanPayload = sanitizeControlPayload(payload);
-    const url = `${getBaseUrl()}/api/control`;
-    console.debug('[LightSenseESP32] POST /api/control', cleanPayload);
+    const url = getControlUrl();
+    console.debug('[LightSenseESP32] POST control', url, cleanPayload);
     const res = await fetchWithTimeout(url, {
         method: 'POST',
         headers: {
@@ -220,6 +245,10 @@ async function sendControl(payload) {
 }
 
 async function fetchLogs() {
+    if (isHttpsRelay()) {
+        // Avoid mixed-content http://192.168.4.1/api/logs on HTTPS deployments
+        return [];
+    }
     const url = `${getBaseUrl()}/api/logs`;
     const res = await fetchWithTimeout(url, {
         method: 'GET',

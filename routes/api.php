@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\ReadingController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Middleware\AuthenticateDevice;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 
 // These addresses start with /api automatically.
@@ -11,4 +13,47 @@ Route::middleware(['throttle:120,1', AuthenticateDevice::class])->group(function
     Route::get('/ping', [ReadingController::class, 'ping']);         // GET  /api/ping
     Route::get('/settings', [SettingsController::class, 'show']);    // GET  /api/settings
     Route::post('/readings', [ReadingController::class, 'store']);   // POST /api/readings (one or a batch)
+});
+
+// Cloud relay endpoints for HTTPS Laravel Cloud deployments.
+// ESP32 pushes telemetry here and receives any pending dashboard command in the response.
+Route::post('/lightsense', function (Request $request) {
+    $data = $request->json()->all();
+    $data['_updatedAt'] = now()->timestamp;
+
+    Cache::put('lightsense_status', $data, 60);
+
+    $cmd = Cache::pull('lightsense_pending_cmd');
+    if (is_array($cmd) && ! empty($cmd)) {
+        return response()->json($cmd, 200);
+    }
+
+    return response()->json(['ok' => true], 200);
+});
+
+Route::get('/lightsense/status', function () {
+    $data = Cache::get('lightsense_status');
+
+    if (! is_array($data) || ! isset($data['_updatedAt']) || (now()->timestamp - (int) $data['_updatedAt']) > 15) {
+        return response()->json(['connected' => false], 200);
+    }
+
+    unset($data['_updatedAt']);
+
+    return response()->json($data, 200);
+});
+
+Route::post('/lightsense/control', function (Request $request) {
+    $cmd = $request->json()->all();
+
+    if (! is_array($cmd) || empty($cmd)) {
+        return response()->json(['ok' => false, 'error' => 'Empty command payload'], 400);
+    }
+
+    $existing = Cache::get('lightsense_pending_cmd');
+    $merged = is_array($existing) ? array_merge($existing, $cmd) : $cmd;
+
+    Cache::put('lightsense_pending_cmd', $merged, 60);
+
+    return response()->json(['ok' => true, 'queued' => $merged], 200);
 });
