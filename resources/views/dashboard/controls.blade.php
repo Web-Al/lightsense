@@ -16,7 +16,7 @@
             <span id="refresh-badge"
                   class="metric flex items-center gap-1.5 rounded-sm border border-line bg-panel px-2.5 py-1 text-[10px] text-stone-500">
                 <span class="size-1.5 rounded-full bg-live pulse-live"></span>
-                Live 1000ms poll
+                Live WebSocket
             </span>
         </div>
     </x-slot:actions>
@@ -27,7 +27,7 @@
             <div class="min-w-0">
                 <h2 class="text-sm font-bold text-white">ESP32 LightSense Master</h2>
                 <p class="metric text-[11px] text-stone-400">
-                    http://192.168.4.1 &middot; RTC: <span id="ctrl-rtc-time" class="text-stone-200">—</span>
+                    Reverb WS (lightsense) &middot; RTC: <span id="ctrl-rtc-time" class="text-stone-200">—</span>
                     &middot; Node 2: <span id="ctrl-node2-pill" class="text-stone-400">Offline</span>
                 </p>
             </div>
@@ -592,7 +592,7 @@
     setInterval(refreshStatus, 15_000);
 
     /* ------------------------------------------------------------------ */
-    /*  ESP32 Master API Controls (POST /api/control + 1000ms status sync) */
+    /*  ESP32 Master Controls (Reverb WebSocket + LAN fallback) */
     /* ------------------------------------------------------------------ */
 
     let isDraggingB1 = false;
