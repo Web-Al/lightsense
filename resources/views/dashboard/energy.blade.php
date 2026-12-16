@@ -53,7 +53,7 @@
     <p class="metric mt-2 text-xs text-stone-400">
         Cost calculated at <span id="en-rate-label" class="text-brand font-semibold">₱{{ number_format($rate, 2) }}</span> per kWh.
         @if ($isOverall)
-            Synced live with ESP32 LightSense Master (<span class="text-stone-300">http://192.168.4.1</span>).
+            Synced live with ESP32 LightSense Master (<span class="text-stone-300">Reverb WebSocket</span>).
         @endif
     </p>
 
@@ -138,7 +138,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3 mb-4">
             <div>
                 <h2 class="text-sm font-bold text-white">Historical Energy Logs</h2>
-                <p class="text-xs text-stone-400">Daily records from <span class="metric text-stone-200">GET http://192.168.4.1/api/logs</span></p>
+                <p class="text-xs text-stone-400">Daily records from <span class="metric text-stone-200">ESP32 Master (/api/logs)</span></p>
             </div>
             <button type="button" id="en-logs-refresh-btn" class="btn btn-outline !py-1 !px-2.5 !text-[11px]">
                 Refresh Logs
