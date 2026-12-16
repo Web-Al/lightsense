@@ -295,11 +295,13 @@ function sanitizeControlPayload(payload) {
 async function sendControl(payload) {
     const cleanPayload = sanitizeControlPayload(payload);
 
-    if (hasEcho() && isEchoConnected()) {
-        const channel = ensureEchoSubscription();
-        console.debug(`[LightSenseESP32] Echo whisper '${CHANNEL_NAME}' control`, cleanPayload);
-        channel.whisper('control', cleanPayload);
-        return { ok: true, transport: 'echo', payload: cleanPayload };
+    if (window.Echo && window.Echo.connector && window.Echo.connector.pusher) {
+        window.Echo.connector.pusher.send_event(
+            'client-control',
+            cleanPayload,
+            'lightsense'
+        );
+        return { ok: true, data: cleanPayload };
     }
 
     if (canUseLanFallback()) {
