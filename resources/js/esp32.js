@@ -305,8 +305,6 @@ async function sendControl(payload) {
     }
 
     if (canUseLanFallback()) {
-
-    if (canUseLanFallback()) {
         const url = `${getBaseUrl()}/api/control`;
         console.debug('[LightSenseESP32] POST control (LAN fallback)', url, cleanPayload);
         const res = await fetchWithTimeout(url, {
