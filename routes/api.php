@@ -1,5 +1,7 @@
 <?php
 
+use App\Events\ControlCommandIssued;
+use App\Events\TelemetryUpdated;
 use App\Http\Controllers\Api\ReadingController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Middleware\AuthenticateDevice;
@@ -22,6 +24,11 @@ Route::post('/lightsense', function (Request $request) {
     $data['_updatedAt'] = now()->timestamp;
 
     Cache::put('lightsense_status', $data, 60);
+
+    // Broadcast live telemetry immediately to all WebSocket subscribers
+    $payload = $data;
+    unset($payload['_updatedAt']);
+    TelemetryUpdated::dispatch($payload);
 
     $cmd = Cache::pull('lightsense_pending_cmd');
     if (is_array($cmd) && ! empty($cmd)) {
@@ -54,6 +61,9 @@ Route::post('/lightsense/control', function (Request $request) {
     $merged = is_array($existing) ? array_merge($existing, $cmd) : $cmd;
 
     Cache::put('lightsense_pending_cmd', $merged, 60);
+
+    // Broadcast control command immediately to connected WebSocket clients (including ESP32)
+    ControlCommandIssued::dispatch($cmd);
 
     return response()->json(['ok' => true, 'queued' => $merged], 200);
 });

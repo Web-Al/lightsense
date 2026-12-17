@@ -105,6 +105,7 @@
             margin-top: var(--topbar-h, 3.25rem);
             height: calc(100dvh - var(--topbar-h, 3.25rem));
             overflow-y: auto;
+            overflow-x: hidden;
             -webkit-overflow-scrolling: touch;
         }
 
@@ -158,6 +159,7 @@
                 margin-left: 12rem;   /* same as sidebar width */
                 height: 100dvh;
                 overflow-y: auto;
+                overflow-x: hidden;
                 -webkit-overflow-scrolling: touch;
             }
         }
