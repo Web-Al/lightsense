@@ -114,8 +114,15 @@ dialog::backdrop { background-color: rgba(0, 0, 0, 0.75); backdrop-filter: blur(
 .fc .fc-list-empty { background: #16171b; color: #a8a29e; }
 .fc a { color: inherit; text-decoration: none; }
 .fc .fc-timegrid-slot-label-cushion, .fc .fc-col-header-cell-cushion { font-family: var(--font-mono); font-size: 0.7rem; }
+.fc { max-width: 100%; overflow-x: hidden; }
+.fc .fc-list-table { table-layout: fixed; width: 100%; }
+.fc .fc-list-event-graphic { width: 1.5rem; }
+.fc .fc-list-event-time { width: 5.5rem; white-space: nowrap; }
+.fc .fc-list-event-title,
+.fc .fc-list-event-title a { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
 @media (max-width: 639px) {
     .fc .fc-button { padding: 0.25rem 0.5rem; font-size: 0.7rem; }
+    .fc .fc-list-event-time { width: 4.5rem; font-size: 0.6875rem; }
 }
 
 /* Global floating notifications */

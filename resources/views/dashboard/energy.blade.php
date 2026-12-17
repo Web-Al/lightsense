@@ -25,27 +25,27 @@
 
     {{-- Overall Energy Summary Cards --}}
     <section data-esp32-poll class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div class="rounded-xl border border-line bg-panel-2 p-4">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-3.5 sm:p-4">
             <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Today Energy</p>
-            <p class="metric mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <p class="metric mt-2 break-words text-xl font-bold tracking-tight text-white sm:text-3xl">
                 <span id="en-today-wh">{{ number_format($todayKwh * 1000, 2) }}</span> <span class="text-sm font-normal text-stone-400">Wh</span>
             </p>
         </div>
-        <div class="rounded-xl border border-line bg-panel-2 p-4">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-3.5 sm:p-4">
             <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Today Cost (PHP)</p>
-            <p class="metric mt-2 break-words text-2xl font-bold tracking-tight text-brand sm:text-3xl">
+            <p class="metric mt-2 break-words text-xl font-bold tracking-tight text-brand sm:text-3xl">
                 <span id="en-today-cost">₱0.00</span> <span class="text-sm font-normal text-stone-400">PHP</span>
             </p>
         </div>
-        <div class="rounded-xl border border-line bg-panel-2 p-4">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-3.5 sm:p-4">
             <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">This Month Cost</p>
-            <p class="metric mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <p class="metric mt-2 break-words text-xl font-bold tracking-tight text-white sm:text-3xl">
                 <span id="en-month-cost">₱{{ number_format($monthCost, 2) }}</span> <span class="text-sm font-normal text-stone-400">PHP</span>
             </p>
         </div>
-        <div class="rounded-xl border border-line bg-panel-2 p-4">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-3.5 sm:p-4">
             <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Total Cost (Meter)</p>
-            <p class="metric mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <p class="metric mt-2 break-words text-xl font-bold tracking-tight text-white sm:text-3xl">
                 <span id="en-total-cost">₱0.00</span> <span class="text-sm font-normal text-stone-400">total</span>
             </p>
         </div>
@@ -60,28 +60,28 @@
     {{-- Daily Bar Chart + Live Telemetry --}}
     <section class="mt-4 grid gap-4 lg:grid-cols-[1.7fr_1fr]">
         {{-- Daily Energy Chart --}}
-        <div class="rounded-xl border border-line bg-panel-2 p-5 flex flex-col justify-between">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5 flex flex-col justify-between">
             <div>
-                <div class="flex items-center justify-between">
-                    <div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0">
                         <h2 class="text-sm font-bold text-white">
                             {{ $isOverall ? 'Overall Daily Electricity Consumption' : 'Daily Electricity Consumption' }}
                         </h2>
                         <p class="text-xs text-stone-400">Past 7 days energy use</p>
                     </div>
-                    <span class="metric text-xs text-stone-400">Past 7 days</span>
+                    <span class="metric shrink-0 text-xs text-stone-400">Past 7 days</span>
                 </div>
 
-                <div id="en-bar-chart" class="mt-6 flex h-48 items-end gap-2 sm:gap-4" role="img" aria-label="Bar chart of kilowatt-hours used in the last 7 days">
+                <div id="en-bar-chart" class="mt-6 flex h-48 items-end gap-1.5 sm:gap-4" role="img" aria-label="Bar chart of kilowatt-hours used in the last 7 days">
                     @foreach ($week as [$day, $kwh])
-                        <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                            <span class="metric text-[11px] {{ $loop->last ? 'text-brand font-bold' : 'text-stone-400' }}">
+                        <div class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
+                            <span class="metric text-[10px] sm:text-[11px] {{ $loop->last ? 'text-brand font-bold' : 'text-stone-400' }}">
                                 {{ number_format($kwh, 2) }}
                             </span>
                             {{-- Past days muted, today highlighted in bright amber --}}
                             <div class="w-full rounded-t-md transition-all duration-300 {{ $loop->last ? 'bg-brand shadow-sm shadow-brand/40' : 'bg-white/15 hover:bg-white/25' }}"
                                  style="height: {{ max(6, round(($kwh / $max) * 100)) }}%"></div>
-                            <span class="metric text-xs {{ $loop->last ? 'font-bold text-white' : 'text-stone-400' }}">{{ $day }}</span>
+                            <span class="metric text-[11px] sm:text-xs {{ $loop->last ? 'font-bold text-white' : 'text-stone-400' }}">{{ $day }}</span>
                         </div>
                     @endforeach
                 </div>
@@ -90,7 +90,7 @@
         </div>
 
         {{-- Live Readings & Sensor Info --}}
-        <div class="rounded-xl border border-line bg-panel-2 p-5 flex flex-col justify-between">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between">
                     <h2 class="text-sm font-bold text-white">
@@ -134,7 +134,7 @@
     </section>
 
     {{-- Historical Energy Table (GET /api/logs) --}}
-    <section class="mt-4 rounded-xl border border-line bg-panel-2 p-5">
+    <section class="mt-4 min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3 mb-4">
             <div>
                 <h2 class="text-sm font-bold text-white">Historical Energy Logs</h2>

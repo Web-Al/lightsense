@@ -33,15 +33,15 @@
 
     {{-- Readouts: Telemetry & occupancy metric panels --}}
     <section data-esp32-poll class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div class="rounded-xl border border-line bg-panel-2 p-4">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-3.5 sm:p-4">
             <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Presence</p>
-            <p id="ov-presence" class="metric mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">{{ $room['presence'] }}</p>
-            <p id="ov-last-movement" class="metric mt-3 text-[11px] text-stone-400">Last movement: {{ $room['last_movement'] }}</p>
+            <p id="ov-presence" class="metric mt-2 break-words text-xl font-bold tracking-tight text-white sm:text-3xl">{{ $room['presence'] }}</p>
+            <p id="ov-last-movement" class="metric mt-3 break-words text-[11px] text-stone-400">Last movement: {{ $room['last_movement'] }}</p>
         </div>
 
-        <div class="rounded-xl border border-line bg-panel-2 p-4">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-3.5 sm:p-4">
             <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Room brightness</p>
-            <p class="metric mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <p class="metric mt-2 break-words text-xl font-bold tracking-tight text-white sm:text-3xl">
                 <span id="ov-lux">{{ $room['brightness_lux'] }}</span><span class="ml-1 text-sm font-normal text-stone-400">lux</span>
             </p>
             <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
@@ -49,29 +49,29 @@
             </div>
         </div>
 
-        <div class="rounded-xl border border-line bg-panel-2 p-4">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-3.5 sm:p-4">
             <p class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-stone-400">
                 Power now
-                <span id="ov-online-dot" class="size-2 rounded-full {{ $online ? 'bg-live pulse-live' : 'bg-white/20' }}"></span>
+                <span id="ov-online-dot" class="size-2 shrink-0 rounded-full {{ $online ? 'bg-live pulse-live' : 'bg-white/20' }}"></span>
             </p>
-            <p id="ov-power" class="metric mt-2 break-words text-2xl font-bold tracking-tight {{ $online ? 'text-brand pulse-live' : 'text-stone-300' }} sm:text-3xl">
+            <p id="ov-power" class="metric mt-2 break-words text-xl font-bold tracking-tight {{ $online ? 'text-brand pulse-live' : 'text-stone-300' }} sm:text-3xl">
                 <span id="ov-power-val">{{ $room['power_w'] }}</span><span id="ov-power-unit" class="ml-1 text-sm font-normal text-stone-400">mW</span>
             </p>
-            <p class="metric mt-3 text-[11px] text-stone-400">Bus voltage: <span id="ov-voltage" class="text-white">{{ $room['voltage'] }} V</span></p>
+            <p class="metric mt-3 break-words text-[11px] text-stone-400">Bus voltage: <span id="ov-voltage" class="text-white">{{ $room['voltage'] }} V</span></p>
         </div>
 
-        <div class="rounded-xl border border-line bg-panel-2 p-4">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-3.5 sm:p-4">
             <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Energy today</p>
-            <p class="metric mt-2 break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <p class="metric mt-2 break-words text-xl font-bold tracking-tight text-white sm:text-3xl">
                 <span id="ov-today-kwh">{{ $room['today_kwh'] }}</span><span id="ov-today-unit" class="ml-1 text-sm font-normal text-stone-400">Wh</span>
             </p>
-            <p class="metric mt-3 text-[11px] text-stone-400">Today cost: <span id="ov-today-cost" class="text-brand">₱0.00</span> · Month: <span id="ov-month-kwh" class="text-white">₱0.00</span></p>
+            <p class="metric mt-3 break-words text-[11px] text-stone-400">Today cost: <span id="ov-today-cost" class="text-brand">₱0.00</span> · Month: <span id="ov-month-kwh" class="text-white">₱0.00</span></p>
         </div>
     </section>
 
     {{-- Power telemetry chart + System & Sensor telemetry card --}}
     <section class="mt-4 grid gap-4 lg:grid-cols-[1.7fr_1fr]">
-        <div class="rounded-xl border border-line bg-panel-2 p-5">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 class="text-sm font-bold text-white">Power telemetry</h2>
@@ -100,7 +100,7 @@
         </div>
 
         {{-- Sensor & Energy Overview --}}
-        <div class="rounded-xl border border-line bg-panel-2 p-5 flex flex-col justify-between">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5 flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between">
                     <h2 class="text-sm font-bold text-white">Sensor &amp; Node Telemetry</h2>
@@ -169,13 +169,13 @@
             ? 'Manual (' . ($room['manual_on'] ? 'ON' : 'OFF') . ')'
             : 'Automatic';
     @endphp
-    <section class="mt-4 rounded-xl border border-line bg-panel-2 p-5" aria-label="Sensors and Hardware Status">
+    <section class="mt-4 min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5" aria-label="Sensors and Hardware Status">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
+            <div class="min-w-0">
                 <h2 class="text-sm font-bold text-white">Sensors &amp; Hardware Status</h2>
                 <p class="text-xs text-stone-400">Live module health for PIR, ambient light, power sensor, ESP32, and RTC</p>
             </div>
-            <span id="hw-node-badge" class="metric inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[10px] font-bold {{ $espPillClass }}">
+            <span id="hw-node-badge" class="metric inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-[10px] font-bold {{ $espPillClass }}">
                 <span class="size-1.5 rounded-full {{ $online ? 'bg-brand pulse-live' : 'bg-stone-500' }}"></span>
                 {{ $device ? ($online ? 'Node Online' : 'Node Offline') : 'No Node' }}
             </span>
@@ -183,7 +183,7 @@
 
         <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {{-- PIR Motion Sensor --}}
-            <div class="rounded-lg border border-line/60 bg-ink/60 p-3.5">
+            <div class="min-w-0 rounded-lg border border-line/60 bg-ink/60 p-3.5">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400">PIR Sensor</span>
                     <span id="hw-pir-pill" class="metric rounded px-1.5 py-0.5 text-[10px] font-bold {{ $sensorPillClass }}">{{ $sensorStatus }}</span>
@@ -236,19 +236,21 @@
 
     {{-- Schedules + activity --}}
     <section class="mt-4 grid gap-4 lg:grid-cols-[1.7fr_1fr]">
-        <div class="rounded-xl border border-line bg-panel-2 p-5">
-            <div class="flex items-center justify-between">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-sm font-bold text-white">Active Schedules</h2>
-                <a href="{{ route('dashboard.schedules') }}" class="text-xs font-semibold text-brand hover:underline">Manage all &rarr;</a>
+                <a href="{{ route('dashboard.schedules') }}" class="shrink-0 text-xs font-semibold text-brand hover:underline">Manage all &rarr;</a>
             </div>
             <div class="mt-4 space-y-3">
                 @forelse ($schedules as $schedule)
-                    <div class="flex items-center justify-between border-b border-line/60 pb-3 last:border-0 last:pb-0">
-                        <div>
-                            <p class="text-xs font-semibold text-white">{{ $schedule->name }}</p>
-                            <p class="metric text-[11px] text-stone-400">{{ $schedule->summary }}</p>
+                    <div class="flex items-center justify-between gap-3 border-b border-line/60 pb-3 last:border-0 last:pb-0">
+                        <div class="min-w-0 flex-1">
+                            <p class="break-words [overflow-wrap:anywhere] text-xs font-semibold text-white">{{ $schedule->name }}</p>
+                            <p class="metric mt-0.5 break-words [overflow-wrap:anywhere] text-[11px] text-stone-400">{{ $schedule->summary }}</p>
                         </div>
-                        <x-schedule-switch :schedule="$schedule" />
+                        <div class="shrink-0">
+                            <x-schedule-switch :schedule="$schedule" />
+                        </div>
                     </div>
                 @empty
                     <p class="text-xs text-stone-400">No schedules set yet. <a href="{{ route('dashboard.schedules') }}" class="font-semibold text-brand">Create a schedule</a>.</p>
@@ -256,15 +258,15 @@
             </div>
         </div>
 
-        <div class="rounded-xl border border-line bg-panel-2 p-5">
-            <div class="flex items-center justify-between">
+        <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-sm font-bold text-white">Recent Activity</h2>
-                <a href="{{ route('dashboard.activity') }}" class="text-xs font-semibold text-brand hover:underline">View all &rarr;</a>
+                <a href="{{ route('dashboard.activity') }}" class="shrink-0 text-xs font-semibold text-brand hover:underline">View all &rarr;</a>
             </div>
             <ul class="mt-4 space-y-2.5">
                 @forelse ($activity as [$text, $time])
                     <li class="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-stone-300">
-                        <span class="min-w-0 flex-1 break-words">{{ $text }}</span>
+                        <span class="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{{ $text }}</span>
                         <span class="metric shrink-0 text-stone-400">{{ $time }}</span>
                     </li>
                 @empty

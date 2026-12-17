@@ -16,18 +16,18 @@
             <span id="refresh-badge"
                   class="metric flex items-center gap-1.5 rounded-sm border border-line bg-panel px-2.5 py-1 text-[10px] text-stone-500">
                 <span class="size-1.5 rounded-full bg-live pulse-live"></span>
-                Live WebSocket
+                Live WebSocket (Reverb)
             </span>
         </div>
     </x-slot:actions>
 
     {{-- ESP32 LightSense Master Live Control Panel --}}
-    <section data-esp32-poll class="mt-4 rounded-xl border border-line bg-panel-2 overflow-hidden shadow-xs">
+    <section data-esp32-poll class="mt-4 min-w-0 rounded-xl border border-line bg-panel-2 overflow-hidden shadow-xs">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 pt-4 pb-3">
             <div class="min-w-0">
                 <h2 class="text-sm font-bold text-white">ESP32 LightSense Master</h2>
                 <p class="metric text-[11px] text-stone-400">
-                    Reverb WS (lightsense) &middot; RTC: <span id="ctrl-rtc-time" class="text-stone-200">—</span>
+                    http://192.168.4.1 &middot; RTC: <span id="ctrl-rtc-time" class="text-stone-200">—</span>
                     &middot; Node 2: <span id="ctrl-node2-pill" class="text-stone-400">Offline</span>
                 </p>
             </div>
@@ -70,7 +70,7 @@
 
         <div class="grid gap-5 p-4 lg:grid-cols-3">
             {{-- Mode switch (0=Manual, 1=Auto, 2=Hybrid Schedule) --}}
-            <div class="flex flex-col gap-3">
+            <div class="flex min-w-0 flex-col gap-3">
                 <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Operating Mode</p>
                 <div class="inline-flex flex-wrap rounded-lg border border-line overflow-hidden text-xs font-semibold" role="group" aria-label="ESP32 Operating Mode">
                     <button type="button" data-esp-mode="0"
@@ -92,7 +92,7 @@
             </div>
 
             {{-- Bulb 1 & Bulb 2 brightness sliders/toggles --}}
-            <div class="flex flex-col gap-4">
+            <div class="flex min-w-0 flex-col gap-4">
                 <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Bulb Brightness (0–100%)</p>
 
                 <div>
@@ -121,7 +121,7 @@
             </div>
 
             {{-- PHP Electricity Tariff & Meter Reset --}}
-            <div class="flex flex-col gap-3">
+            <div class="flex min-w-0 flex-col gap-3">
                 <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">PHP Electricity Meter</p>
                 <div class="grid grid-cols-2 gap-2 text-xs">
                     <div class="rounded-lg border border-line/60 bg-ink/60 px-2.5 py-2">
@@ -186,7 +186,7 @@
                         @php $r = $device->latestReading; $online = $device->isOnline(); @endphp
 
                         <article
-                            class="control-card rounded-xl border border-line bg-panel-2 flex flex-col overflow-hidden shadow-xs"
+                            class="control-card min-w-0 rounded-xl border border-line bg-panel-2 flex flex-col overflow-hidden shadow-xs"
                             data-device-id="{{ $device->id }}"
                             data-mode="{{ $device->mode }}"
                             data-manual-on="{{ $device->manual_on ? '1' : '0' }}"
@@ -592,7 +592,7 @@
     setInterval(refreshStatus, 15_000);
 
     /* ------------------------------------------------------------------ */
-    /*  ESP32 Master Controls (Reverb WebSocket + LAN fallback) */
+    /*  ESP32 Master API Controls (POST /api/control + 1000ms status sync) */
     /* ------------------------------------------------------------------ */
 
     let isDraggingB1 = false;

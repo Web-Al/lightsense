@@ -29,13 +29,13 @@
 
     {{-- Connected Lights on the Control Panel --}}
     @if (isset($devices) && $devices->isNotEmpty())
-        <section class="mt-4 rounded-xl border border-line bg-panel-2 p-4">
-            <div class="flex items-center justify-between border-b border-line/60 pb-3 mb-3">
+        <section class="mt-4 min-w-0 rounded-xl border border-line bg-panel-2 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3 mb-3">
                 <div class="flex items-center gap-2">
-                    <span class="size-2 rounded-full bg-live pulse-live"></span>
+                    <span class="size-2 shrink-0 rounded-full bg-live pulse-live"></span>
                     <h2 class="text-xs font-bold text-white">Connected Lights & Control Status</h2>
                 </div>
-                <a href="{{ route('dashboard.controls') }}" class="text-xs font-semibold text-brand hover:underline">
+                <a href="{{ route('dashboard.controls') }}" class="shrink-0 text-xs font-semibold text-brand hover:underline">
                     Manage on Control Panel &rarr;
                 </a>
             </div>
@@ -47,7 +47,7 @@
                         $isLightOn = $r ? (bool)$r->lights_on : (bool)$d->manual_on;
                         $isOnline = $d->isOnline();
                     @endphp
-                    <div class="flex items-center justify-between rounded-lg border border-line/50 bg-ink/50 px-3.5 py-2.5">
+                    <div class="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-line/50 bg-ink/50 px-3.5 py-2.5">
                         <div class="min-w-0 pr-2">
                             <div class="flex items-center gap-2">
                                 <span class="size-2 rounded-full {{ $isLightOn ? 'bg-brand pulse-live' : 'bg-white/20' }}"></span>
@@ -164,7 +164,7 @@
                                 <li data-type="{{ $type }}" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-3 text-xs sm:flex-nowrap">
                                     <div class="flex items-center gap-2.5 min-w-0 flex-1">
                                         <span class="size-2 shrink-0 rounded-full {{ $dots[$type] ?? 'bg-stone-400' }}"></span>
-                                        <span class="min-w-0 break-words text-white font-medium">{{ $text }}</span>
+                                        <span class="min-w-0 break-words [overflow-wrap:anywhere] text-white font-medium">{{ $text }}</span>
 
                                         @if ($type === 'lights')
                                             <a href="{{ route('dashboard.controls') }}" class="shrink-0 rounded-md bg-brand/15 border border-brand/25 px-2 py-0.5 text-[10px] font-bold text-brand hover:bg-brand hover:text-black transition" title="Go to Control Panel">

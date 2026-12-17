@@ -20,11 +20,11 @@
     <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12 items-start">
 
         {{-- Left: THE MAP --}}
-        <section class="lg:col-span-7 xl:col-span-8 flex flex-col rounded-xl border border-line bg-panel-2 overflow-hidden shadow-xs">
+        <section class="min-w-0 lg:col-span-7 xl:col-span-8 flex flex-col rounded-xl border border-line bg-panel-2 overflow-hidden shadow-xs">
             {{-- Map Toolbar --}}
-            <div class="flex items-center justify-between border-b border-line bg-ink px-4 py-3">
-                <div class="flex items-center gap-2">
-                    <svg class="size-4 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-ink px-4 py-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <svg class="size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M12 2a8 8 0 00-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 00-8-8zM12 10a2 2 0 100-4 2 2 0 000 4z"/>
                     </svg>
                     <span class="text-xs font-bold text-white">System Location Map</span>
@@ -40,7 +40,7 @@
             </div>
 
             {{-- The Main Map Container --}}
-            <div id="system-main-map" class="h-[520px] w-full isolate bg-ink/40"></div>
+            <div id="system-main-map" class="h-[320px] sm:h-[420px] lg:h-[520px] w-full isolate bg-ink/40"></div>
 
             {{-- Map status footer --}}
             <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-panel-2 px-3 py-2 text-[11px] text-stone-600">
@@ -57,10 +57,10 @@
         </section>
 
         {{-- Right: LOCATION & DEVICES ON THE SIDE --}}
-        <aside class="lg:col-span-5 xl:col-span-4 space-y-4">
+        <aside class="min-w-0 lg:col-span-5 xl:col-span-4 space-y-4">
 
             {{-- System Location Summary --}}
-            <div class="rounded-xl border border-line bg-panel-2 p-5">
+            <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5">
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <span class="eyebrow text-[10px] uppercase tracking-wider text-brand">System Location</span>
@@ -101,8 +101,8 @@
             </div>
 
             {{-- Devices / Lighting Nodes List on the Side --}}
-            <div class="rounded-xl border border-line bg-panel-2 p-5">
-                <div class="flex items-center justify-between border-b border-line/60 pb-3 mb-3">
+            <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3 mb-3">
                     <h3 class="text-sm font-bold text-white">
                         Lighting Nodes ({{ $devices->count() }})
                     </h3>

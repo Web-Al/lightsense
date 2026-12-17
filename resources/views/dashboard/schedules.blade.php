@@ -73,11 +73,11 @@
 
     {{-- Filter toolbar & Action buttons --}}
     <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex min-w-0 flex-wrap items-center gap-2">
             <label for="device-filter" class="text-xs font-semibold text-stone-300">Filter by light:</label>
-            <form method="GET" action="{{ route('dashboard.schedules') }}" class="inline-block">
+            <form method="GET" action="{{ route('dashboard.schedules') }}" class="w-full min-w-0 sm:w-auto">
                 <select id="device-filter" name="device" onchange="this.form.submit()"
-                    class="metric rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-xs text-white focus:border-brand focus:outline-none">
+                    class="metric w-full max-w-full rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-xs text-white focus:border-brand focus:outline-none sm:w-auto">
                     <option value="">All lights &amp; global schedules ({{ $schedules->count() }})</option>
                     @foreach ($devices as $d)
                         <option value="{{ $d->id }}" @selected((string) $selectedDeviceId === (string) $d->id)>{{ $d->location }} - {{ $d->name }}</option>
@@ -106,15 +106,15 @@
     </p>
 
     {{-- FullCalendar Container --}}
-    <section class="mt-4 rounded-xl border border-line bg-panel-2 p-4 sm:p-5">
-        <div id="calendar" aria-label="Weekly schedule calendar"></div>
+    <section class="mt-4 min-w-0 overflow-hidden rounded-xl border border-line bg-panel-2 p-3 sm:p-5">
+        <div id="calendar" class="min-w-0" aria-label="Weekly schedule calendar"></div>
     </section>
 
     {{-- List view --}}
-    <section class="mt-4 rounded-xl border border-line bg-panel-2 p-5" id="schedules-list-section">
-        <div class="flex items-center justify-between border-b border-line/60 pb-3">
+    <section class="mt-4 min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5" id="schedules-list-section">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3">
             <h2 class="text-sm font-bold text-white">Configured schedules (<span id="schedules-count">{{ $schedules->count() }}</span>)</h2>
-            <div class="flex items-center gap-3 text-xs text-stone-400">
+            <div class="flex flex-wrap items-center gap-3 text-xs text-stone-400">
                 <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-brand"></span> Global</span>
                 <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-amber-600"></span> Device-specific</span>
                 <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-stone-500"></span> Inactive</span>
@@ -126,7 +126,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 py-3.5" id="sched-row-{{ $schedule->id }}">
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2">
-                            <p class="truncate text-xs font-semibold {{ $schedule->enabled ? 'text-white' : 'text-stone-400' }}" id="sched-name-{{ $schedule->id }}">
+                            <p class="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-xs font-semibold {{ $schedule->enabled ? 'text-white' : 'text-stone-400' }}" id="sched-name-{{ $schedule->id }}">
                                 {{ $schedule->name }}
                             </p>
                             @if ($schedule->device)
@@ -144,7 +144,7 @@
                                 </span>
                             @endif
                         </div>
-                        <p class="metric mt-0.5 text-[10px] text-stone-500" id="sched-summary-{{ $schedule->id }}">{{ $schedule->summary }}</p>
+                        <p class="metric mt-0.5 break-words [overflow-wrap:anywhere] text-[10px] text-stone-500" id="sched-summary-{{ $schedule->id }}">{{ $schedule->summary }}</p>
                     </div>
 
                     <div class="flex items-center gap-3">

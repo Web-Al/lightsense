@@ -1,21 +1,15 @@
 /**
- * ESP32 LightSense Master Real-Time Client
+ * ESP32 LightSense Master API & WebSocket client
  *
- * Primary transport: Laravel Echo + Reverb WebSockets on public channel `lightsense`
- *   - Incoming telemetry: .listenForWhisper('telemetry', payload) / .listen('.client-telemetry', payload)
- *   - Outgoing control:   .whisper('control', payload)
- *
- * Optional local LAN fallback (only when on http:// with window.LIGHTSENSE_ESP32_URL configured):
- *   GET  /api/status   — Live telemetry (polled every 1000ms)
- *   POST /api/control  — Control payloads (JSON)
- *   GET  /api/logs     — Historical daily energy array
+ * Real-time transport:
+ *   - Subscribes to Laravel Echo public channel `lightsense`
+ *   - Listens for `TelemetryUpdated` (Laravel broadcast) and `client-telemetry` (direct ESP32 Pusher client event)
+ *   - Sends control payloads via `whisper('control', payload)` + `POST /api/lightsense/control` (or `http://192.168.4.1/api/control` on local HTTP)
  */
 
-const POLL_INTERVAL_MS = 1000;
+const DEFAULT_BASE_URL = 'http://192.168.4.1';
 const REQUEST_TIMEOUT_MS = 2500;
-const TELEMETRY_STALE_MS = 8000;
-const CHANNEL_NAME = 'lightsense';
-const WAITING_MSG = "Waiting for ESP32 WebSocket telemetry on channel 'lightsense'…";
+const STALE_TELEMETRY_MS = 15000;
 
 const MODE_LABELS = {
     0: 'Manual',
@@ -23,34 +17,38 @@ const MODE_LABELS = {
     2: 'Hybrid Schedule',
 };
 
-function canUseLanFallback() {
-    return window.location.protocol === 'http:' && Boolean(window.LIGHTSENSE_ESP32_URL);
-}
-
-function hasEcho() {
-    return Boolean(window.Echo && typeof window.Echo.channel === 'function');
-}
-
-function isEchoConnected() {
-    if (!hasEcho()) return false;
-    const state = window.Echo.connector?.pusher?.connection?.state;
-    return state === 'connected';
+function isHttpsRelay() {
+    return !window.LIGHTSENSE_ESP32_URL && window.location.protocol === 'https:';
 }
 
 function getBaseUrl() {
-    if (canUseLanFallback()) {
-        return String(window.LIGHTSENSE_ESP32_URL).replace(/\/+$/, '');
+    if (isHttpsRelay()) {
+        return window.location.origin;
     }
-    return window.location.origin;
+    const raw = window.LIGHTSENSE_ESP32_URL || DEFAULT_BASE_URL;
+    return String(raw).replace(/\/+$/, '');
+}
+
+function getStatusUrl() {
+    return isHttpsRelay() || window.Echo
+        ? `${window.location.origin}/api/lightsense/status`
+        : `${getBaseUrl()}/api/status`;
+}
+
+function getControlUrl() {
+    return isHttpsRelay() || window.Echo
+        ? `${window.location.origin}/api/lightsense/control`
+        : `${getBaseUrl()}/api/control`;
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
+        const sameOrigin = url.startsWith(window.location.origin);
         return await fetch(url, {
             ...options,
-            mode: 'cors',
+            mode: sameOrigin ? 'same-origin' : 'cors',
             cache: 'no-store',
             signal: controller.signal,
         });
@@ -106,10 +104,10 @@ function formatPhp(value) {
     });
 }
 
-function updateBannerUI(connectedState, lastError) {
+function updateBannerUI(isConnected, lastError) {
     const banner = document.getElementById('esp32-disconnected-banner');
     if (banner) {
-        banner.classList.toggle('hidden', connectedState);
+        banner.classList.toggle('hidden', isConnected);
         const detail = banner.querySelector('[data-esp32-error]');
         if (detail && lastError) {
             detail.textContent = lastError;
@@ -120,10 +118,10 @@ function updateBannerUI(connectedState, lastError) {
     if (badge) {
         const dot = badge.querySelector('[data-esp32-dot]');
         const label = badge.querySelector('[data-esp32-label]');
-        if (connectedState) {
+        if (isConnected) {
             badge.className = 'metric inline-flex items-center gap-1.5 rounded-md border border-brand/30 bg-brand/15 px-2.5 py-1 text-[10px] font-bold text-brand';
             if (dot) dot.className = 'size-1.5 rounded-full bg-brand pulse-live';
-            if (label) label.textContent = 'ESP32 Connected';
+            if (label) label.textContent = 'ESP32 Live (WS)';
         } else {
             badge.className = 'metric inline-flex items-center gap-1.5 rounded-md border border-ember/40 bg-ember/15 px-2.5 py-1 text-[10px] font-bold text-ember';
             if (dot) dot.className = 'size-1.5 rounded-full bg-ember';
@@ -135,20 +133,24 @@ function updateBannerUI(connectedState, lastError) {
 const statusListeners = new Set();
 const connectionListeners = new Set();
 let lastStatus = null;
-let connected = null; // null = unknown until first telemetry/attempt
-let pollTimer = null;
-let stalenessTimer = null;
-let isPolling = false;
-let pollInFlight = false;
-let statusSeq = 0;
+let connected = null;
 let echoChannel = null;
-let echoStateBound = false;
+let staleTimer = null;
+let statusSeq = 0;
+
+function resetStaleWatchdog() {
+    if (staleTimer) clearTimeout(staleTimer);
+    staleTimer = setTimeout(() => {
+        markDisconnected('Waiting for ESP32 telemetry over WebSocket…');
+    }, STALE_TELEMETRY_MS);
+}
 
 function markConnected(status) {
     lastStatus = status;
     const changed = connected !== true;
     connected = true;
     updateBannerUI(true, '');
+    resetStaleWatchdog();
     if (changed) {
         connectionListeners.forEach((fn) => fn(true, null));
     }
@@ -164,68 +166,16 @@ function markDisconnected(message, err = null) {
     }
 }
 
-function resetStalenessWatchdog() {
-    if (stalenessTimer) {
-        clearTimeout(stalenessTimer);
-    }
-    stalenessTimer = setTimeout(() => {
-        if (!isPolling) return;
-        markDisconnected(WAITING_MSG);
-    }, TELEMETRY_STALE_MS);
-}
-
-function clearStalenessWatchdog() {
-    if (stalenessTimer) {
-        clearTimeout(stalenessTimer);
-        stalenessTimer = null;
-    }
-}
-
-function handleTelemetryPayload(payload) {
-    let raw = payload;
-    if (typeof raw === 'string') {
-        try {
-            raw = JSON.parse(raw);
-        } catch (_) {
-            return;
-        }
-    }
-    const status = normalizeStatus(raw);
-    if (!status) return;
-
-    resetStalenessWatchdog();
+function handleIncomingTelemetry(rawPayload) {
+    const status = normalizeStatus(rawPayload);
+    if (!status) return null;
+    statusSeq++;
     markConnected(status);
+    return status;
 }
 
-function ensureEchoSubscription() {
-    if (!hasEcho()) return null;
-
-    if (!echoChannel) {
-        echoChannel = window.Echo.channel(CHANNEL_NAME);
-        echoChannel
-            .listenForWhisper('telemetry', handleTelemetryPayload)
-            .listen('.client-telemetry', handleTelemetryPayload);
-    }
-
-    const pusherConn = window.Echo.connector?.pusher?.connection;
-    if (pusherConn && !echoStateBound) {
-        echoStateBound = true;
-        pusherConn.bind('state_change', ({ current }) => {
-            if (!isPolling) return;
-            if (current === 'connected') {
-                resetStalenessWatchdog();
-            } else if (current === 'disconnected' || current === 'unavailable' || current === 'failed') {
-                clearStalenessWatchdog();
-                markDisconnected(`Reverb WebSocket ${current} — reconnecting…`);
-            }
-        });
-    }
-
-    return echoChannel;
-}
-
-async function fetchStatusHttp() {
-    const url = `${getBaseUrl()}/api/status`;
+async function fetchStatus() {
+    const url = getStatusUrl();
     const res = await fetchWithTimeout(url, {
         method: 'GET',
         headers: { Accept: 'application/json' },
@@ -234,34 +184,17 @@ async function fetchStatusHttp() {
         throw new Error(`HTTP ${res.status} from ${url}`);
     }
     const json = await res.json();
+    if (json && json.connected === false) {
+        throw new Error('Waiting for ESP32 telemetry over WebSocket…');
+    }
     return normalizeStatus(json);
 }
 
 async function refreshStatus() {
-    if (hasEcho()) {
-        ensureEchoSubscription();
-        resetStalenessWatchdog();
-        if (isEchoConnected() || !canUseLanFallback()) {
-            return lastStatus;
-        }
-    }
-
-    if (!canUseLanFallback()) {
-        markDisconnected(
-            hasEcho()
-                ? WAITING_MSG
-                : 'Laravel Echo (Reverb) is not configured — check VITE_REVERB_* settings.'
-        );
-        return null;
-    }
-
-    if (pollInFlight) return lastStatus;
-    pollInFlight = true;
     const reqSeq = ++statusSeq;
-    const statusUrl = `${getBaseUrl()}/api/status`;
-
+    const statusUrl = getStatusUrl();
     try {
-        const status = await fetchStatusHttp();
+        const status = await fetchStatus();
         if (!status) throw new Error('Invalid status JSON payload');
         if (reqSeq !== statusSeq) return lastStatus;
         markConnected(status);
@@ -270,13 +203,9 @@ async function refreshStatus() {
         if (reqSeq !== statusSeq) return null;
         const msg = err?.name === 'AbortError'
             ? `Timed out contacting ${statusUrl}`
-            : `Unable to reach ${statusUrl}`;
+            : (err?.message || `Unable to reach ${statusUrl}`);
         markDisconnected(msg, err);
         return null;
-    } finally {
-        if (reqSeq === statusSeq) {
-            pollInFlight = false;
-        }
     }
 }
 
@@ -295,13 +224,11 @@ function sanitizeControlPayload(payload) {
 async function sendControl(payload) {
     const cleanPayload = sanitizeControlPayload(payload);
 
-    if (window.Echo && window.Echo.connector && window.Echo.connector.pusher) {
-        window.Echo.connector.pusher.send_event(
-            'client-control',
-            cleanPayload,
-            'lightsense'
-        );
-        return { ok: true, data: cleanPayload };
+    if (hasEcho() && isEchoConnected()) {
+        const channel = ensureEchoSubscription();
+        console.debug(`[LightSenseESP32] Echo whisper '${CHANNEL_NAME}' control`, cleanPayload);
+        channel.whisper('control', cleanPayload);
+        return { ok: true, transport: 'echo', payload: cleanPayload };
     }
 
     if (canUseLanFallback()) {
@@ -323,30 +250,17 @@ async function sendControl(payload) {
             throw new Error(`Control failed (${res.status})${detail ? ': ' + detail : ''}`);
         }
 
-        let result = null;
-        const text = await res.text();
-        if (text) {
-            try {
-                result = JSON.parse(text);
-            } catch (_) {
-                result = { raw: text };
-            }
-        }
-
-        pollInFlight = false;
-        await refreshStatus();
-        return result;
+    const text = await res.text();
+    if (!text) return null;
+    try {
+        return JSON.parse(text);
+    } catch (_) {
+        return { raw: text };
     }
-
-    throw new Error(
-        hasEcho()
-            ? 'Reverb WebSocket is not connected yet — please wait and retry.'
-            : 'Laravel Echo (Reverb) is not available.'
-    );
 }
 
 async function fetchLogs() {
-    if (!canUseLanFallback()) {
+    if (isHttpsRelay()) {
         return [];
     }
     const url = `${getBaseUrl()}/api/logs`;
@@ -368,41 +282,48 @@ async function fetchLogs() {
     }));
 }
 
-function scheduleNextPoll() {
-    if (!isPolling || hasEcho() || !canUseLanFallback()) return;
-    pollTimer = setTimeout(async () => {
-        await refreshStatus();
-        scheduleNextPoll();
-    }, POLL_INTERVAL_MS);
-}
+function startWebSocketSubscription() {
+    if (echoChannel) return;
 
-function startPolling() {
-    if (isPolling) return;
-    isPolling = true;
+    // Fetch initial snapshot once so cached state displays immediately on load
+    refreshStatus();
 
-    if (hasEcho()) {
-        ensureEchoSubscription();
-        resetStalenessWatchdog();
+    if (!window.Echo) {
+        console.warn('[LightSenseESP32] window.Echo not available.');
         return;
     }
 
-    if (canUseLanFallback()) {
-        refreshStatus().then(scheduleNextPoll);
-        return;
-    }
+    echoChannel = window.Echo.channel('lightsense');
 
-    markDisconnected('Laravel Echo (Reverb) is not configured — check VITE_REVERB_* settings.');
+    // Laravel server broadcast: App\Events\TelemetryUpdated
+    echoChannel.listen('TelemetryUpdated', (payload) => {
+        handleIncomingTelemetry(payload);
+    });
+
+    // Direct ESP32 Pusher client event: client-telemetry
+    echoChannel.listenForWhisper('telemetry', (payload) => {
+        handleIncomingTelemetry(payload);
+    });
+
+    // Update badge if Reverb WebSocket connection drops
+    const pusherConn = window.Echo.connector?.pusher?.connection;
+    if (pusherConn) {
+        pusherConn.bind('unavailable', () => {
+            markDisconnected('Reverb WebSocket connection unavailable.');
+        });
+        pusherConn.bind('error', (err) => {
+            console.warn('[LightSenseESP32] WebSocket error:', err);
+        });
+    }
 }
 
-function stopPolling() {
-    isPolling = false;
-    clearStalenessWatchdog();
-    if (pollTimer) {
-        clearTimeout(pollTimer);
-        pollTimer = null;
+function stopWebSocketSubscription() {
+    if (staleTimer) {
+        clearTimeout(staleTimer);
+        staleTimer = null;
     }
-    if (echoChannel && hasEcho()) {
-        window.Echo.leaveChannel(CHANNEL_NAME);
+    if (window.Echo && echoChannel) {
+        window.Echo.leave('lightsense');
         echoChannel = null;
     }
 }
@@ -428,15 +349,14 @@ window.LightSenseESP32 = {
     refreshStatus,
     sendControl,
     fetchLogs,
-    startPolling,
-    stopPolling,
+    startPolling: startWebSocketSubscription,
+    stopPolling: stopWebSocketSubscription,
     onStatus,
     onConnectionChange,
 };
 
-// Automatically begin real-time subscription (or LAN polling fallback) on pages with [data-esp32-poll]
 document.addEventListener('DOMContentLoaded', () => {
     if (document.querySelector('[data-esp32-poll]')) {
-        startPolling();
+        startWebSocketSubscription();
     }
 });

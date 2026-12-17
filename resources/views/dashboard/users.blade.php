@@ -11,7 +11,7 @@
     {{-- What each role can do --}}
     <section class="mt-4 grid gap-3 md:grid-cols-3">
         @foreach (\App\Models\User::ROLES as $key => $label)
-            <div class="rounded-xl border border-line bg-panel-2 p-4">
+            <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-4">
                 <p class="text-xs font-bold text-white">{{ $label }}</p>
                 <p class="mt-1 text-xs leading-relaxed text-stone-400">{{ $descriptions[$key] }}</p>
             </div>
@@ -19,12 +19,12 @@
     </section>
 
     {{-- People --}}
-    <section class="mt-4 rounded-xl border border-line bg-panel-2 p-5">
+    <section class="mt-4 min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5">
         <h2 class="text-sm font-bold text-white mb-3">People ({{ $users->count() }})</h2>
 
         @foreach ($users as $user)
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line/50 py-3.5 last:border-0">
-                <div class="min-w-0">
+                <div class="min-w-0 flex-1">
                     <p class="truncate text-xs font-semibold text-white">{{ $user->name }} @if ($user->is(auth()->user())) <span class="font-normal text-stone-400">(you)</span> @endif</p>
                     <p class="truncate text-[11px] text-stone-400 mt-0.5">{{ $user->email }} · joined {{ $user->created_at->format('M j, Y') }}</p>
                 </div>

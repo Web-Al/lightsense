@@ -1,22 +1,23 @@
 import Echo from 'laravel-echo';
-
 import Pusher from 'pusher-js';
+
 window.Pusher = Pusher;
 
-const reverbKey = import.meta.env.VITE_REVERB_APP_KEY;
+const isHttps = typeof window !== 'undefined' && window.location.protocol === 'https:';
+const envHost = import.meta.env.VITE_REVERB_HOST;
+const wsHost = isHttps && (!envHost || envHost === 'localhost' || envHost === '127.0.0.1')
+    ? window.location.hostname
+    : (envHost || 'localhost');
 
-if (reverbKey) {
-    const scheme = import.meta.env.VITE_REVERB_SCHEME
-        ?? (window.location.protocol === 'https:' ? 'https' : 'http');
-    const port = import.meta.env.VITE_REVERB_PORT;
+const wsPort = isHttps ? 443 : Number(import.meta.env.VITE_REVERB_PORT ?? 8080);
+const forceTLS = isHttps || (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https';
 
-    window.Echo = new Echo({
-        broadcaster: 'reverb',
-        key: reverbKey,
-        wsHost: import.meta.env.VITE_REVERB_HOST || window.location.hostname,
-        wsPort: port ? Number(port) : 8080,
-        wssPort: port ? Number(port) : 443,
-        forceTLS: scheme === 'https',
-        enabledTransports: ['ws', 'wss'],
-    });
-}
+window.Echo = new Echo({
+    broadcaster: 'reverb',
+    key: import.meta.env.VITE_REVERB_APP_KEY,
+    wsHost,
+    wsPort,
+    wssPort: wsPort,
+    forceTLS,
+    enabledTransports: ['ws', 'wss'],
+});
