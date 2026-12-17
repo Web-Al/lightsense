@@ -286,7 +286,7 @@
             <div class="min-w-0 flex-1">
                 <h3 id="esp32-emergency-dialog-title" class="text-base font-bold text-white">Emergency Shutdown</h3>
                 <p id="esp32-emergency-dialog-body" class="mt-1.5 text-xs leading-relaxed text-stone-300">
-                    This will send <span class="metric font-semibold text-ember">{"emergency": true}</span> to the ESP32 Master at <span class="metric text-white">http://192.168.4.1/api/control</span>, immediately turning off outputs until reset.
+                    This will send <span class="metric font-semibold text-ember">{"emergency": true}</span> to the ESP32 Master over <span class="metric text-white">Reverb WebSocket</span>, immediately turning off outputs until reset.
                 </p>
             </div>
         </div>
@@ -359,7 +359,7 @@
             if (btn) btn.className = 'inline-flex items-center gap-1.5 rounded-lg bg-ember px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-ember-dark focus:outline-none';
             if (btnLabel) btnLabel.textContent = 'Emergency Shutdown';
             if (dialogTitle) dialogTitle.textContent = 'Emergency Shutdown';
-            if (dialogBody) dialogBody.innerHTML = 'This will send <span class="metric font-semibold text-ember">{"emergency": true}</span> to the ESP32 Master at <span class="metric text-white">http://192.168.4.1/api/control</span>, immediately turning off outputs until reset.';
+            if (dialogBody) dialogBody.innerHTML = 'This will send <span class="metric font-semibold text-ember">{"emergency": true}</span> to the ESP32 Master over <span class="metric text-white">Reverb WebSocket</span>, immediately turning off outputs until reset.';
             if (confirmBtn) {
                 confirmBtn.textContent = 'Confirm Shutdown';
                 confirmBtn.className = 'btn btn-sm bg-ember text-white hover:bg-ember-dark';

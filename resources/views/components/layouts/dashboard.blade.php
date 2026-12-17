@@ -255,7 +255,7 @@
             @endisset
         </header>
 
-        {{-- ESP32 Disconnected Banner (shown automatically when GET /api/status fails) --}}
+        {{-- ESP32 Disconnected Banner (shown automatically when telemetry is unavailable) --}}
         <div id="esp32-disconnected-banner"
              role="alert"
              class="hidden mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ember/40 bg-ember/10 px-4 py-3 text-xs text-white">
@@ -267,7 +267,7 @@
                 </span>
                 <div class="min-w-0">
                     <p class="font-bold text-white">ESP32 LightSense Master Disconnected</p>
-                    <p data-esp32-error class="metric truncate text-[11px] text-stone-300">Unable to reach http://192.168.4.1/api/status — retrying every 1s…</p>
+                    <p data-esp32-error class="metric truncate text-[11px] text-stone-300">Waiting for ESP32 WebSocket telemetry on channel 'lightsense'…</p>
                 </div>
             </div>
             <button type="button"
