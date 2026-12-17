@@ -8,7 +8,7 @@
  */
 
 const DEFAULT_BASE_URL = 'http://192.168.4.1';
-const REQUEST_TIMEOUT_MS = 2500;
+const REQUEST_TIMEOUT_MS = 5000;
 const STALE_TELEMETRY_MS = 15000;
 
 const MODE_LABELS = {
@@ -167,7 +167,15 @@ function markDisconnected(message, err = null) {
 }
 
 function handleIncomingTelemetry(rawPayload) {
-    const status = normalizeStatus(rawPayload);
+    let data = rawPayload;
+    if (typeof data === 'string') {
+        try {
+            data = JSON.parse(data);
+        } catch (_) {
+            return null;
+        }
+    }
+    const status = normalizeStatus(data);
     if (!status) return null;
     statusSeq++;
     markConnected(status);
@@ -223,32 +231,34 @@ function sanitizeControlPayload(payload) {
 
 async function sendControl(payload) {
     const cleanPayload = sanitizeControlPayload(payload);
+    const url = getControlUrl();
+    console.debug('[LightSenseESP32] Control', url, cleanPayload);
 
-    if (hasEcho() && isEchoConnected()) {
-        const channel = ensureEchoSubscription();
-        console.debug(`[LightSenseESP32] Echo whisper '${CHANNEL_NAME}' control`, cleanPayload);
-        channel.whisper('control', cleanPayload);
-        return { ok: true, transport: 'echo', payload: cleanPayload };
+    // Emit direct Reverb client-control whisper if subscribed
+    if (echoChannel && typeof echoChannel.whisper === 'function') {
+        try {
+            echoChannel.whisper('control', cleanPayload);
+        } catch (err) {
+            console.debug('[LightSenseESP32] Whisper skipped:', err?.message);
+        }
     }
 
-    if (canUseLanFallback()) {
-        const url = `${getBaseUrl()}/api/control`;
-        console.debug('[LightSenseESP32] POST control (LAN fallback)', url, cleanPayload);
-        const res = await fetchWithTimeout(url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-            },
-            body: JSON.stringify(cleanPayload),
-        });
-        if (!res.ok) {
-            let detail = '';
-            try {
-                detail = await res.text();
-            } catch (_) { /* ignore */ }
-            throw new Error(`Control failed (${res.status})${detail ? ': ' + detail : ''}`);
-        }
+    // Also POST to /api/lightsense/control (broadcasts ControlCommandIssued + queues HTTP fallback)
+    const res = await fetchWithTimeout(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+        },
+        body: JSON.stringify(cleanPayload),
+    });
+    if (!res.ok) {
+        let detail = '';
+        try {
+            detail = await res.text();
+        } catch (_) { /* ignore */ }
+        throw new Error(`Control failed (${res.status})${detail ? ': ' + detail : ''}`);
+    }
 
     const text = await res.text();
     if (!text) return null;
@@ -310,6 +320,9 @@ function startWebSocketSubscription() {
     if (pusherConn) {
         pusherConn.bind('unavailable', () => {
             markDisconnected('Reverb WebSocket connection unavailable.');
+        });
+        pusherConn.bind('failed', () => {
+            markDisconnected('Reverb WebSocket handshake failed.');
         });
         pusherConn.bind('error', (err) => {
             console.warn('[LightSenseESP32] WebSocket error:', err);
