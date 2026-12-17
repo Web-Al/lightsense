@@ -5,10 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Activity;
 use App\Models\Device;
 use App\Models\Schedule;
+use App\Services\ScheduleSyncService;
 use Illuminate\Http\Request;
 
 class ScheduleController extends Controller
 {
+    public function __construct(private ScheduleSyncService $scheduleSync)
+    {
+    }
     // Schedules can be global (all lights) or specific to one light.
     public function index(Request $request)
     {
@@ -33,6 +37,7 @@ class ScheduleController extends Controller
         $schedule = Schedule::create($this->validated($request) + ['user_id' => $request->user()->id]);
         $target = $schedule->device ? "for {$schedule->device->location}" : "for all lights";
         Activity::record('schedule', "Created schedule '{$schedule->name}' {$target}", $schedule->device_id, action: 'created');
+        $this->scheduleSync->broadcastCurrentSchedule();
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -50,6 +55,7 @@ class ScheduleController extends Controller
         $schedule->update($this->validated($request));
         $target = $schedule->device ? "for {$schedule->device->location}" : "for all lights";
         Activity::record('schedule', "Updated schedule '{$schedule->name}' {$target}", $schedule->device_id, action: 'updated');
+        $this->scheduleSync->broadcastCurrentSchedule();
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -68,6 +74,7 @@ class ScheduleController extends Controller
 
         $msg = $schedule->enabled ? 'Schedule turned on.' : 'Schedule turned off.';
         Activity::record('schedule', ($schedule->enabled ? 'Enabled' : 'Disabled') . " schedule '{$schedule->name}'", $schedule->device_id, action: 'toggled');
+        $this->scheduleSync->broadcastCurrentSchedule();
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -88,6 +95,7 @@ class ScheduleController extends Controller
         $schedule->delete();
 
         Activity::record('schedule', "Deleted schedule '{$name}'", $deviceId, action: 'deleted');
+        $this->scheduleSync->broadcastCurrentSchedule();
 
         if ($request->wantsJson()) {
             return response()->json([
