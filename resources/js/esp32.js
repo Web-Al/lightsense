@@ -8,7 +8,7 @@
  */
 
 const DEFAULT_BASE_URL = 'http://192.168.4.1';
-const REQUEST_TIMEOUT_MS = 2500;
+const REQUEST_TIMEOUT_MS = 5000;
 const STALE_TELEMETRY_MS = 15000;
 
 const MODE_LABELS = {
@@ -167,7 +167,15 @@ function markDisconnected(message, err = null) {
 }
 
 function handleIncomingTelemetry(rawPayload) {
-    const status = normalizeStatus(rawPayload);
+    let data = rawPayload;
+    if (typeof data === 'string') {
+        try {
+            data = JSON.parse(data);
+        } catch (_) {
+            return null;
+        }
+    }
+    const status = normalizeStatus(data);
     if (!status) return null;
     statusSeq++;
     markConnected(status);
@@ -312,6 +320,9 @@ function startWebSocketSubscription() {
     if (pusherConn) {
         pusherConn.bind('unavailable', () => {
             markDisconnected('Reverb WebSocket connection unavailable.');
+        });
+        pusherConn.bind('failed', () => {
+            markDisconnected('Reverb WebSocket handshake failed.');
         });
         pusherConn.bind('error', (err) => {
             console.warn('[LightSenseESP32] WebSocket error:', err);
