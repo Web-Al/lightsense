@@ -164,7 +164,7 @@ class DashboardController extends Controller
                 $dateKey = (string) $log->date;
                 $existing = (float) ($byDay[$dateKey] ?? 0);
                 if ((float) $log->kwh > $existing) {
-                    $byDay[$dateKey] = round((float) $log->kwh, 3);
+                    $byDay[$dateKey] = round((float) $log->kwh, 6);
                 }
             }
 
@@ -177,7 +177,7 @@ class DashboardController extends Controller
         $week = [];
         for ($i = 6; $i >= 0; $i--) {
             $date = now()->subDays($i);
-            $week[] = [$date->format('D'), round((float) ($byDay[$date->toDateString()] ?? 0), 3)];
+            $week[] = [$date->format('D'), round((float) ($byDay[$date->toDateString()] ?? 0), 6)];
         }
 
         $monthStart = now()->startOfMonth()->toDateString();

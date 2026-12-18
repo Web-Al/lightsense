@@ -323,14 +323,21 @@
             }
 
             const hasAnyEnergy = days.some((d) => d.kwh > 0);
-            const maxKwh = Math.max(0.001, ...days.map((d) => d.kwh));
+            const rawMaxKwh = Math.max(0, ...days.map((d) => d.kwh));
+            const useWh = hasAnyEnergy && rawMaxKwh < 0.1;
+            const maxVal = useWh
+                ? Math.max(0.01, ...days.map((d) => d.kwh * 1000))
+                : Math.max(0.001, rawMaxKwh);
 
             chart.innerHTML = days.map((d, i) => {
                 const isLast = i === days.length - 1;
-                const pct = d.kwh > 0 ? Math.max(6, Math.round((d.kwh / maxKwh) * 100)) : 6;
+                const val = useWh ? (d.kwh * 1000) : d.kwh;
+                const pct = val > 0 ? Math.max(6, Math.round((val / maxVal) * 100)) : 6;
+                const displayVal = useWh ? val.toFixed(2) : val.toFixed(3);
+                const unit = useWh ? 'Wh' : 'kWh';
                 return `
-                    <div class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2" title="${escapeHtml(d.date)}: ${d.kwh.toFixed(3)} kWh">
-                        <span class="metric text-[10px] sm:text-[11px] ${isLast ? 'text-brand font-bold' : 'text-stone-400'}">${d.kwh.toFixed(3)}</span>
+                    <div class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2" title="${escapeHtml(d.date)}: ${displayVal} ${unit}">
+                        <span class="metric text-[10px] sm:text-[11px] ${isLast ? 'text-brand font-bold' : 'text-stone-400'}">${displayVal}</span>
                         <div class="w-full rounded-t-md transition-all duration-300 ${isLast ? 'bg-brand shadow-sm shadow-brand/40' : 'bg-white/15 hover:bg-white/25'}" style="height: ${pct}%"></div>
                         <span class="metric text-[11px] sm:text-xs ${isLast ? 'font-bold text-white' : 'text-stone-400'}">${escapeHtml(d.label)}</span>
                     </div>
@@ -338,9 +345,13 @@
             }).join('');
 
             if (caption) {
-                caption.textContent = hasAnyEnergy
-                    ? "Daily kilowatt-hours (kWh) over the past 7 days. Today's consumption is highlighted in amber."
-                    : 'No energy consumption recorded in the past 7 days yet. Waiting for ESP32 telemetry.';
+                if (!hasAnyEnergy) {
+                    caption.textContent = 'No energy consumption recorded in the past 7 days yet. Waiting for ESP32 telemetry.';
+                } else if (useWh) {
+                    caption.textContent = "Daily watt-hours (Wh) over the past 7 days. Today's consumption is highlighted in amber.";
+                } else {
+                    caption.textContent = "Daily kilowatt-hours (kWh) over the past 7 days. Today's consumption is highlighted in amber.";
+                }
             }
         }
     }

@@ -25,7 +25,7 @@ class Telemetry
 
         $rows = $query->groupBy('device_id', 'd')->get();
 
-        return $rows->groupBy('d')->map(fn ($group) => round((float) $group->sum('kwh'), 3));
+        return $rows->groupBy('d')->map(fn ($group) => round((float) $group->sum('kwh'), 6));
     }
 
     // Recent things that happened, newest first: [day label, type, text, time]
