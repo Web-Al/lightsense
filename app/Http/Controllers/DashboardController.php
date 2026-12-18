@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Activity;
 use App\Models\Device;
+use App\Models\EnergyLog;
 use App\Models\Reading;
 use App\Models\Schedule;
 use App\Support\Telemetry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class DashboardController extends Controller
 {
@@ -153,16 +155,35 @@ class DashboardController extends Controller
 
         $byDay = Telemetry::energyByDay($selectedDevice?->id, $from);
 
+        if ($isOverall) {
+            $energyLogs = EnergyLog::where('date', '>=', $from->toDateString())
+                ->orderBy('date')
+                ->get();
+
+            foreach ($energyLogs as $log) {
+                $dateKey = (string) $log->date;
+                $existing = (float) ($byDay[$dateKey] ?? 0);
+                if ((float) $log->kwh > $existing) {
+                    $byDay[$dateKey] = round((float) $log->kwh, 3);
+                }
+            }
+
+            $latestLog = $energyLogs->last();
+            if ($latestLog && $latestLog->rate_php > 0) {
+                $rate = (float) $latestLog->rate_php;
+            }
+        }
+
         $week = [];
         for ($i = 6; $i >= 0; $i--) {
             $date = now()->subDays($i);
-            $week[] = [$date->format('D'), round((float) ($byDay[$date->toDateString()] ?? 0), 2)];
+            $week[] = [$date->format('D'), round((float) ($byDay[$date->toDateString()] ?? 0), 3)];
         }
 
         $monthStart = now()->startOfMonth()->toDateString();
-        $monthKwh = round((float) $byDay->filter(fn ($v, $day) => $day >= $monthStart)->sum(), 2);
-        $todayKwh = round((float) ($byDay[now()->toDateString()] ?? 0), 2);
-        $avgKwh = round(collect($week)->avg(1), 2);
+        $monthKwh = round((float) $byDay->filter(fn ($v, $day) => $day >= $monthStart)->sum(), 3);
+        $todayKwh = round((float) ($byDay[now()->toDateString()] ?? 0), 3);
+        $avgKwh = round(collect($week)->avg(1), 3);
         $monthCost = $monthKwh * $rate;
 
         // Breakdown per device

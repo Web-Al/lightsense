@@ -5,6 +5,8 @@ use App\Events\TelemetryUpdated;
 use App\Http\Controllers\Api\ReadingController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Middleware\AuthenticateDevice;
+use App\Models\EnergyLog;
+use App\Support\Telemetry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +30,7 @@ Route::post('/lightsense', function (Request $request) {
     // Broadcast live telemetry immediately to all WebSocket subscribers
     $payload = $data;
     unset($payload['_updatedAt']);
+    EnergyLog::recordFromTelemetry($payload);
     TelemetryUpdated::dispatch($payload);
 
     $cmd = Cache::pull('lightsense_pending_cmd');
@@ -48,6 +51,41 @@ Route::get('/lightsense/status', function () {
     unset($data['_updatedAt']);
 
     return response()->json($data, 200);
+});
+
+Route::get('/lightsense/logs', function () {
+    $logsByDate = EnergyLog::orderByDesc('date')
+        ->limit(30)
+        ->get()
+        ->mapWithKeys(fn (EnergyLog $log) => [$log->date => $log->toApiArray()])
+        ->all();
+
+    $fallbackRate = ! empty($logsByDate)
+        ? (float) (collect($logsByDate)->first()['ratePhp'] ?? 12.00)
+        : 12.00;
+
+    $from = now()->subDays(29)->startOfDay();
+    $readingsByDay = Telemetry::energyByDay(null, $from);
+
+    foreach ($readingsByDay as $date => $kwh) {
+        $kwh = (float) $kwh;
+        if ($kwh <= 0) {
+            continue;
+        }
+        if (! isset($logsByDate[$date]) || $logsByDate[$date]['kwh'] <= 0) {
+            $logsByDate[$date] = [
+                'date' => (string) $date,
+                'wh' => round($kwh * 1000, 2),
+                'kwh' => round($kwh, 4),
+                'ratePhp' => round($fallbackRate, 2),
+                'costPhp' => round($kwh * $fallbackRate, 2),
+            ];
+        }
+    }
+
+    krsort($logsByDate);
+
+    return response()->json(array_values(array_slice($logsByDate, 0, 30)), 200);
 });
 
 Route::post('/lightsense/control', function (Request $request) {

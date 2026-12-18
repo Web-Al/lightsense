@@ -41,6 +41,12 @@ function getControlUrl() {
         : `${getBaseUrl()}/api/control`;
 }
 
+function getLogsUrl() {
+    return isHttpsRelay() || window.Echo
+        ? `${window.location.origin}/api/lightsense/logs`
+        : `${getBaseUrl()}/api/logs`;
+}
+
 async function fetchWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -270,10 +276,7 @@ async function sendControl(payload) {
 }
 
 async function fetchLogs() {
-    if (isHttpsRelay()) {
-        return [];
-    }
-    const url = `${getBaseUrl()}/api/logs`;
+    const url = getLogsUrl();
     const res = await fetchWithTimeout(url, {
         method: 'GET',
         headers: { Accept: 'application/json' },

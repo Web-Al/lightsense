@@ -76,7 +76,7 @@
                     @foreach ($week as [$day, $kwh])
                         <div class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
                             <span class="metric text-[10px] sm:text-[11px] {{ $loop->last ? 'text-brand font-bold' : 'text-stone-400' }}">
-                                {{ number_format($kwh, 2) }}
+                                {{ number_format($kwh, 3) }}
                             </span>
                             {{-- Past days muted, today highlighted in bright amber --}}
                             <div class="w-full rounded-t-md transition-all duration-300 {{ $loop->last ? 'bg-brand shadow-sm shadow-brand/40' : 'bg-white/15 hover:bg-white/25' }}"
@@ -241,11 +241,103 @@
 
     const toast = (type, msg) => window.LightSenseToast?.show({ type, message: msg });
     let editingRate = false;
+    let cachedLogs = [];
+    let liveTodayEntry = null;
 
     const setText = (id, val) => {
         const el = document.getElementById(id);
         if (el) el.textContent = val;
     };
+
+    function getLocalDateString(date = new Date()) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function mergeLogsWithLiveToday(rows) {
+        const byDate = new Map();
+        for (const r of rows) {
+            if (r && r.date) {
+                byDate.set(String(r.date).slice(0, 10), {
+                    date: String(r.date).slice(0, 10),
+                    wh: Number(r.wh) || 0,
+                    kwh: Number(r.kwh) || 0,
+                    ratePhp: Number(r.ratePhp) || 0,
+                    costPhp: Number(r.costPhp) || 0,
+                });
+            }
+        }
+        if (liveTodayEntry && liveTodayEntry.date) {
+            byDate.set(liveTodayEntry.date, liveTodayEntry);
+        }
+        return Array.from(byDate.values());
+    }
+
+    function renderLogsAndChart(rows) {
+        const tbody = document.getElementById('en-logs-tbody');
+        const chart = document.getElementById('en-bar-chart');
+        const caption = document.getElementById('en-chart-caption');
+        const api = window.LightSenseESP32;
+        const fmtPhp = api ? api.formatPhp : (v) => `₱${Number(v || 0).toFixed(2)}`;
+
+        const merged = mergeLogsWithLiveToday(rows);
+        const byDate = new Map(merged.map((r) => [r.date, r]));
+
+        if (tbody) {
+            const sortedDesc = [...merged].sort((a, b) => b.date.localeCompare(a.date));
+            if (!sortedDesc.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-xs text-stone-400">No historical energy logs recorded yet. Data will appear automatically as ESP32 telemetry arrives.</td></tr>';
+            } else {
+                tbody.innerHTML = sortedDesc.map((r) => `
+                    <tr class="hover:bg-white/5 transition">
+                        <td class="metric py-2.5 pr-3 font-semibold text-white">${escapeHtml(r.date)}</td>
+                        <td class="metric py-2.5 px-3 text-right text-stone-200">${Number(r.wh).toFixed(2)} Wh</td>
+                        <td class="metric py-2.5 px-3 text-right text-stone-200">${Number(r.kwh).toFixed(4)} kWh</td>
+                        <td class="metric py-2.5 px-3 text-right text-stone-400">${fmtPhp(r.ratePhp)}</td>
+                        <td class="metric py-2.5 pl-3 text-right font-bold text-brand">${fmtPhp(r.costPhp)}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        if (chart) {
+            const days = [];
+            const now = new Date();
+            for (let i = 6; i >= 0; i--) {
+                const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+                const dateStr = getLocalDateString(dt);
+                const entry = byDate.get(dateStr);
+                days.push({
+                    date: dateStr,
+                    label: dt.toLocaleDateString('en-US', { weekday: 'short' }),
+                    kwh: entry ? (Number(entry.kwh) || 0) : 0,
+                });
+            }
+
+            const hasAnyEnergy = days.some((d) => d.kwh > 0);
+            const maxKwh = Math.max(0.001, ...days.map((d) => d.kwh));
+
+            chart.innerHTML = days.map((d, i) => {
+                const isLast = i === days.length - 1;
+                const pct = d.kwh > 0 ? Math.max(6, Math.round((d.kwh / maxKwh) * 100)) : 6;
+                return `
+                    <div class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2" title="${escapeHtml(d.date)}: ${d.kwh.toFixed(3)} kWh">
+                        <span class="metric text-[10px] sm:text-[11px] ${isLast ? 'text-brand font-bold' : 'text-stone-400'}">${d.kwh.toFixed(3)}</span>
+                        <div class="w-full rounded-t-md transition-all duration-300 ${isLast ? 'bg-brand shadow-sm shadow-brand/40' : 'bg-white/15 hover:bg-white/25'}" style="height: ${pct}%"></div>
+                        <span class="metric text-[11px] sm:text-xs ${isLast ? 'font-bold text-white' : 'text-stone-400'}">${escapeHtml(d.label)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            if (caption) {
+                caption.textContent = hasAnyEnergy
+                    ? "Daily kilowatt-hours (kWh) over the past 7 days. Today's consumption is highlighted in amber."
+                    : 'No energy consumption recorded in the past 7 days yet. Waiting for ESP32 telemetry.';
+            }
+        }
+    }
 
     function bindStatus(d) {
         const api = window.LightSenseESP32;
@@ -268,6 +360,19 @@
         if (rateInput && !editingRate) {
             rateInput.value = Number(d.meter.ratePhp).toFixed(2);
         }
+
+        const todayWh = Number(d.meter?.todayWh ?? 0);
+        const todayKwh = todayWh / 1000;
+        const ratePhp = Number(d.meter?.ratePhp ?? 0);
+        const todayCostPhp = Number(d.meter?.todayCostPhp ?? (todayKwh * ratePhp));
+        liveTodayEntry = {
+            date: getLocalDateString(),
+            wh: todayWh,
+            kwh: todayKwh,
+            ratePhp,
+            costPhp: todayCostPhp,
+        };
+        renderLogsAndChart(cachedLogs);
     }
 
     function escapeHtml(str) {
@@ -278,49 +383,19 @@
 
     async function loadLogs() {
         const tbody = document.getElementById('en-logs-tbody');
-        const chart = document.getElementById('en-bar-chart');
-        const caption = document.getElementById('en-chart-caption');
         const api = window.LightSenseESP32;
         if (!api || !tbody) return;
 
         try {
             const rows = await api.fetchLogs();
-            if (!rows.length) {
-                tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-xs text-stone-400">No historical energy logs returned yet.</td></tr>';
+            cachedLogs = rows;
+            renderLogsAndChart(cachedLogs);
+        } catch (err) {
+            if (liveTodayEntry) {
+                renderLogsAndChart(cachedLogs);
                 return;
             }
-
-            // Populate historical table (newest first)
-            tbody.innerHTML = rows.map((r) => `
-                <tr class="hover:bg-white/5 transition">
-                    <td class="metric py-2.5 pr-3 font-semibold text-white">${escapeHtml(r.date)}</td>
-                    <td class="metric py-2.5 px-3 text-right text-stone-200">${Number(r.wh).toFixed(2)} Wh</td>
-                    <td class="metric py-2.5 px-3 text-right text-stone-200">${Number(r.kwh).toFixed(4)} kWh</td>
-                    <td class="metric py-2.5 px-3 text-right text-stone-400">${api.formatPhp(r.ratePhp)}</td>
-                    <td class="metric py-2.5 pl-3 text-right font-bold text-brand">${api.formatPhp(r.costPhp)}</td>
-                </tr>
-            `).join('');
-
-            // Update daily bar chart with up to the last 7 log entries
-            if (chart) {
-                const recent = rows.slice(-7);
-                const maxKwh = Math.max(0.0001, ...recent.map((r) => Number(r.kwh) || 0));
-                chart.innerHTML = recent.map((r, i) => {
-                    const isLast = i === recent.length - 1;
-                    const pct = Math.max(6, Math.round(((Number(r.kwh) || 0) / maxKwh) * 100));
-                    const label = r.date.length >= 10 ? r.date.slice(5) : r.date;
-                    return `
-                        <div class="flex h-full flex-1 flex-col items-center justify-end gap-2">
-                            <span class="metric text-[11px] ${isLast ? 'text-brand font-bold' : 'text-stone-400'}">${Number(r.kwh).toFixed(3)}</span>
-                            <div class="w-full rounded-t-md transition-all duration-300 ${isLast ? 'bg-brand shadow-sm shadow-brand/40' : 'bg-white/15 hover:bg-white/25'}" style="height: ${pct}%"></div>
-                            <span class="metric text-xs ${isLast ? 'font-bold text-white' : 'text-stone-400'}">${escapeHtml(label)}</span>
-                        </div>
-                    `;
-                }).join('');
-                if (caption) caption.textContent = `Showing ${recent.length} latest day(s) from ESP32 /api/logs (kWh).`;
-            }
-        } catch (err) {
-            tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-xs text-ember">Could not load logs from ${escapeHtml(api.getBaseUrl())}/api/logs</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-xs text-ember">Could not load energy logs (${escapeHtml(err?.message || 'network error')}).</td></tr>`;
         }
     }
 
