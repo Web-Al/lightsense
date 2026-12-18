@@ -19,15 +19,17 @@
                     </select>
                 </form>
             @endif
-            <button type="button"
-                    id="esp32-emergency-toggle-btn"
-                    onclick="document.getElementById('emergency-shutdown-dialog').showModal()"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-ember px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-ember-dark focus:outline-none">
-                <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <path d="M12 2v8M18.36 6.64a9 9 0 11-12.73 0"/>
-                </svg>
-                <span id="esp32-emergency-btn-label">Emergency Shutdown</span>
-            </button>
+            @if ($isStaff)
+                <button type="button"
+                        id="esp32-emergency-toggle-btn"
+                        onclick="document.getElementById('emergency-shutdown-dialog').showModal()"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-ember px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-ember-dark focus:outline-none">
+                    <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M12 2v8M18.36 6.64a9 9 0 11-12.73 0"/>
+                    </svg>
+                    <span id="esp32-emergency-btn-label">Emergency Shutdown</span>
+                </button>
+            @endif
         </div>
     </x-slot:actions>
 
@@ -239,7 +241,7 @@
         <div class="min-w-0 rounded-xl border border-line bg-panel-2 p-4 sm:p-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-sm font-bold text-white">Active Schedules</h2>
-                <a href="{{ route('dashboard.schedules') }}" class="shrink-0 text-xs font-semibold text-brand hover:underline">Manage all &rarr;</a>
+                <a href="{{ route('dashboard.schedules') }}" class="shrink-0 text-xs font-semibold text-brand hover:underline">{{ $isStaff ? 'Manage all' : 'View all' }} &rarr;</a>
             </div>
             <div class="mt-4 space-y-3">
                 @forelse ($schedules as $schedule)
@@ -253,7 +255,7 @@
                         </div>
                     </div>
                 @empty
-                    <p class="text-xs text-stone-400">No schedules set yet. <a href="{{ route('dashboard.schedules') }}" class="font-semibold text-brand">Create a schedule</a>.</p>
+                    <p class="text-xs text-stone-400">No schedules set yet.@if ($isStaff) <a href="{{ route('dashboard.schedules') }}" class="font-semibold text-brand">Create a schedule</a>.@endif</p>
                 @endforelse
             </div>
         </div>
@@ -276,34 +278,36 @@
         </div>
     </section>
 
-    <dialog id="emergency-shutdown-dialog" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-ember/40 bg-panel-2 p-6 text-white shadow-2xl">
-        <div class="flex items-start gap-3">
-            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-ember/15 text-ember">
-                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-                </svg>
-            </span>
-            <div class="min-w-0 flex-1">
-                <h3 id="esp32-emergency-dialog-title" class="text-base font-bold text-white">Emergency Shutdown</h3>
-                <p id="esp32-emergency-dialog-body" class="mt-1.5 text-xs leading-relaxed text-stone-300">
-                    This will send <span class="metric font-semibold text-ember">{"emergency": true}</span> to the ESP32 Master over <span class="metric text-white">Reverb WebSocket</span>, immediately turning off outputs until reset.
-                </p>
+    @if ($isStaff)
+        <dialog id="emergency-shutdown-dialog" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-ember/40 bg-panel-2 p-6 text-white shadow-2xl">
+            <div class="flex items-start gap-3">
+                <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-ember/15 text-ember">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <h3 id="esp32-emergency-dialog-title" class="text-base font-bold text-white">Emergency Shutdown</h3>
+                    <p id="esp32-emergency-dialog-body" class="mt-1.5 text-xs leading-relaxed text-stone-300">
+                        This will send <span class="metric font-semibold text-ember">{"emergency": true}</span> to the ESP32 Master over <span class="metric text-white">Reverb WebSocket</span>, immediately turning off outputs until reset.
+                    </p>
+                </div>
             </div>
-        </div>
 
-        <div class="mt-6 flex flex-wrap justify-end gap-2">
-            <button type="button"
-                    onclick="document.getElementById('emergency-shutdown-dialog').close()"
-                    class="btn btn-outline btn-sm">
-                Cancel
-            </button>
-            <button type="button"
-                    id="esp32-emergency-confirm-btn"
-                    class="btn btn-sm bg-ember text-white hover:bg-ember-dark">
-                Confirm Shutdown
-            </button>
-        </div>
-    </dialog>
+            <div class="mt-6 flex flex-wrap justify-end gap-2">
+                <button type="button"
+                        onclick="document.getElementById('emergency-shutdown-dialog').close()"
+                        class="btn btn-outline btn-sm">
+                    Cancel
+                </button>
+                <button type="button"
+                        id="esp32-emergency-confirm-btn"
+                        class="btn btn-sm bg-ember text-white hover:bg-ember-dark">
+                    Confirm Shutdown
+                </button>
+            </div>
+        </dialog>
+    @endif
 
 <x-slot:scripts>
 <script>
@@ -338,6 +342,7 @@
         poly.setAttribute('points', pts);
     }
 
+    @if ($isStaff)
     function renderEmergencyState(emergency) {
         currentEmergency = Boolean(emergency);
         const btn = document.getElementById('esp32-emergency-toggle-btn');
@@ -366,6 +371,7 @@
             }
         }
     }
+    @endif
 
     function bindStatus(d) {
         const api = window.LightSenseESP32;
@@ -469,9 +475,12 @@
                 (d.emergency ? 'Emergency Stop Active' : `Master Online · ${modeLabel}`);
         }
 
+        @if ($isStaff)
         renderEmergencyState(d.emergency);
+        @endif
     }
 
+    @if ($isStaff)
     document.getElementById('esp32-emergency-confirm-btn')?.addEventListener('click', async () => {
         const dialog = document.getElementById('emergency-shutdown-dialog');
         const nextState = !currentEmergency;
@@ -483,6 +492,7 @@
             toast('error', `Could not send emergency command: ${err.message}`);
         }
     });
+    @endif
 
     document.addEventListener('DOMContentLoaded', () => {
         if (window.LightSenseESP32) {

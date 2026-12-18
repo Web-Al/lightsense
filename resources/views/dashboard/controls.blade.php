@@ -33,14 +33,16 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <span id="ctrl-mode-pill" class="metric rounded-md bg-brand/15 px-2 py-0.5 text-[10px] font-bold text-brand">—</span>
-                <button type="button"
-                        id="ctrl-emergency-btn"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-ember px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-ember-dark focus:outline-none">
-                    <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path d="M12 2v8M18.36 6.64a9 9 0 11-12.73 0"/>
-                    </svg>
-                    <span id="ctrl-emergency-label">Emergency Stop</span>
-                </button>
+                @if ($isStaff)
+                    <button type="button"
+                            id="ctrl-emergency-btn"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-ember px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-ember-dark focus:outline-none">
+                        <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M12 2v8M18.36 6.64a9 9 0 11-12.73 0"/>
+                        </svg>
+                        <span id="ctrl-emergency-label">Emergency Stop</span>
+                    </button>
+                @endif
             </div>
         </div>
 
@@ -72,23 +74,29 @@
             {{-- Mode switch (0=Manual, 1=Auto, 2=Hybrid Schedule) --}}
             <div class="flex min-w-0 flex-col gap-3">
                 <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Operating Mode</p>
-                <div class="inline-flex flex-wrap rounded-lg border border-line overflow-hidden text-xs font-semibold" role="group" aria-label="ESP32 Operating Mode">
-                    <button type="button" data-esp-mode="0"
-                            class="esp-mode-btn flex-1 px-3 py-2 transition bg-panel-2 text-stone-300 hover:text-white hover:bg-white/5">
+                <div class="inline-flex flex-wrap rounded-lg border border-line overflow-hidden text-xs font-semibold {{ $isStaff ? '' : 'opacity-60' }}" role="group" aria-label="ESP32 Operating Mode">
+                    <button type="button" data-esp-mode="0" @disabled(!$isStaff)
+                            class="esp-mode-btn flex-1 px-3 py-2 transition bg-panel-2 text-stone-300 {{ $isStaff ? 'hover:text-white hover:bg-white/5' : 'cursor-not-allowed' }}">
                         Manual
                     </button>
-                    <button type="button" data-esp-mode="1"
-                            class="esp-mode-btn flex-1 border-l border-line px-3 py-2 transition bg-panel-2 text-stone-300 hover:text-white hover:bg-white/5">
+                    <button type="button" data-esp-mode="1" @disabled(!$isStaff)
+                            class="esp-mode-btn flex-1 border-l border-line px-3 py-2 transition bg-panel-2 text-stone-300 {{ $isStaff ? 'hover:text-white hover:bg-white/5' : 'cursor-not-allowed' }}">
                         Auto
                     </button>
-                    <button type="button" data-esp-mode="2"
-                            class="esp-mode-btn flex-1 border-l border-line px-3 py-2 transition bg-panel-2 text-stone-300 hover:text-white hover:bg-white/5">
+                    <button type="button" data-esp-mode="2" @disabled(!$isStaff)
+                            class="esp-mode-btn flex-1 border-l border-line px-3 py-2 transition bg-panel-2 text-stone-300 {{ $isStaff ? 'hover:text-white hover:bg-white/5' : 'cursor-not-allowed' }}">
                         Hybrid
                     </button>
                 </div>
-                <p class="text-[11px] text-stone-400">
-                    Sends <span class="metric text-stone-200">{"mode": 0|1|2}</span> to <span class="metric text-stone-200">/api/control</span> and refreshes status immediately.
-                </p>
+                @if ($isStaff)
+                    <p class="text-[11px] text-stone-400">
+                        Sends <span class="metric text-stone-200">{"mode": 0|1|2}</span> to <span class="metric text-stone-200">/api/control</span> and refreshes status immediately.
+                    </p>
+                @else
+                    <p class="text-[11px] text-stone-500">
+                        View-only access. Staff or admin role required to change operating mode.
+                    </p>
+                @endif
             </div>
 
             {{-- Bulb 1 & Bulb 2 brightness sliders/toggles --}}
@@ -100,11 +108,13 @@
                         <label for="esp-b1-slider" class="text-xs font-semibold text-white">Bulb 1 (b1)</label>
                         <div class="flex items-center gap-1.5">
                             <span id="esp-b1-val" class="metric text-xs font-bold text-brand">0%</span>
-                            <button type="button" data-esp-bulb-toggle="b1" class="btn btn-outline !py-0.5 !px-2 !text-[10px]">Toggle</button>
+                            @if ($isStaff)
+                                <button type="button" data-esp-bulb-toggle="b1" class="btn btn-outline !py-0.5 !px-2 !text-[10px]">Toggle</button>
+                            @endif
                         </div>
                     </div>
-                    <input id="esp-b1-slider" type="range" min="0" max="100" step="1" value="0"
-                           class="w-full accent-brand cursor-pointer" aria-label="Bulb 1 brightness">
+                    <input id="esp-b1-slider" type="range" min="0" max="100" step="1" value="0" @disabled(!$isStaff)
+                           class="w-full accent-brand {{ $isStaff ? 'cursor-pointer' : 'cursor-not-allowed opacity-60' }}" aria-label="Bulb 1 brightness">
                 </div>
 
                 <div>
@@ -112,11 +122,13 @@
                         <label for="esp-b2-slider" class="text-xs font-semibold text-white">Bulb 2 (b2)</label>
                         <div class="flex items-center gap-1.5">
                             <span id="esp-b2-val" class="metric text-xs font-bold text-brand">0%</span>
-                            <button type="button" data-esp-bulb-toggle="b2" class="btn btn-outline !py-0.5 !px-2 !text-[10px]">Toggle</button>
+                            @if ($isStaff)
+                                <button type="button" data-esp-bulb-toggle="b2" class="btn btn-outline !py-0.5 !px-2 !text-[10px]">Toggle</button>
+                            @endif
                         </div>
                     </div>
-                    <input id="esp-b2-slider" type="range" min="0" max="100" step="1" value="0"
-                           class="w-full accent-brand cursor-pointer" aria-label="Bulb 2 brightness">
+                    <input id="esp-b2-slider" type="range" min="0" max="100" step="1" value="0" @disabled(!$isStaff)
+                           class="w-full accent-brand {{ $isStaff ? 'cursor-pointer' : 'cursor-not-allowed opacity-60' }}" aria-label="Bulb 2 brightness">
                 </div>
             </div>
 
@@ -142,15 +154,17 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-end gap-2">
-                    <div class="min-w-0 flex-1">
-                        <label for="esp-rate-input" class="mb-1 block text-[10px] font-semibold text-stone-400 uppercase tracking-wider">Tariff (₱ / kWh)</label>
-                        <input id="esp-rate-input" type="number" step="0.01" min="0" placeholder="15.59"
-                               class="metric w-full rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs text-white focus:border-brand focus:outline-none">
+                @if ($isStaff)
+                    <div class="flex flex-wrap items-end gap-2">
+                        <div class="min-w-0 flex-1">
+                            <label for="esp-rate-input" class="mb-1 block text-[10px] font-semibold text-stone-400 uppercase tracking-wider">Tariff (₱ / kWh)</label>
+                            <input id="esp-rate-input" type="number" step="0.01" min="0" placeholder="15.59"
+                                   class="metric w-full rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs text-white focus:border-brand focus:outline-none">
+                        </div>
+                        <button type="button" id="esp-rate-save-btn" class="btn btn-primary !py-1.5 !px-3 !text-xs">Save Rate</button>
+                        <button type="button" id="esp-meter-reset-btn" class="btn btn-outline !py-1.5 !px-3 !text-xs text-ember border-ember/40 hover:bg-ember/10">Reset Meter</button>
                     </div>
-                    <button type="button" id="esp-rate-save-btn" class="btn btn-primary !py-1.5 !px-3 !text-xs">Save Rate</button>
-                    <button type="button" id="esp-meter-reset-btn" class="btn btn-outline !py-1.5 !px-3 !text-xs text-ember border-ember/40 hover:bg-ember/10">Reset Meter</button>
-                </div>
+                @endif
             </div>
         </div>
     </section>

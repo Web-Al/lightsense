@@ -121,15 +121,17 @@
                     </div>
                 </dl>
             </div>
-            <div class="mt-4 pt-3 border-t border-line/60 flex flex-wrap items-end gap-2">
-                <div class="min-w-0 flex-1">
-                    <label for="en-rate-input" class="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-stone-400">Tariff (₱/kWh)</label>
-                    <input id="en-rate-input" type="number" step="0.01" min="0" placeholder="15.59"
-                           class="metric w-full rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs text-white focus:border-brand focus:outline-none">
+            @if (auth()->user()->isStaff())
+                <div class="mt-4 pt-3 border-t border-line/60 flex flex-wrap items-end gap-2">
+                    <div class="min-w-0 flex-1">
+                        <label for="en-rate-input" class="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-stone-400">Tariff (₱/kWh)</label>
+                        <input id="en-rate-input" type="number" step="0.01" min="0" placeholder="15.59"
+                               class="metric w-full rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs text-white focus:border-brand focus:outline-none">
+                    </div>
+                    <button type="button" id="en-rate-save-btn" class="btn btn-primary !py-1.5 !px-3 !text-xs">Save</button>
+                    <button type="button" id="en-meter-reset-btn" class="btn btn-outline !py-1.5 !px-2.5 !text-xs text-ember border-ember/40 hover:bg-ember/10">Reset</button>
                 </div>
-                <button type="button" id="en-rate-save-btn" class="btn btn-primary !py-1.5 !px-3 !text-xs">Save</button>
-                <button type="button" id="en-meter-reset-btn" class="btn btn-outline !py-1.5 !px-2.5 !text-xs text-ember border-ember/40 hover:bg-ember/10">Reset</button>
-            </div>
+            @endif
         </div>
     </section>
 
@@ -222,9 +224,13 @@
                                     </div>
                                 </td>
                                 <td class="py-3 pl-3 text-right">
-                                    <a href="{{ route('dashboard.controls') }}" class="btn btn-outline !py-1 !px-2.5 !text-[11px]">
-                                        Control &rarr;
-                                    </a>
+                                    @if (auth()->user()->isStaff())
+                                        <a href="{{ route('dashboard.controls') }}" class="btn btn-outline !py-1 !px-2.5 !text-[11px]">
+                                            Control &rarr;
+                                        </a>
+                                    @else
+                                        <span class="metric text-[11px] text-stone-500">View only</span>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach

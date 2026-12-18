@@ -343,24 +343,26 @@ class DashboardController extends Controller
             ];
         }
 
-        // Also merge telemetry events from device readings if within the last 3 days
+        // Also merge telemetry events from all device readings if within the last 3 days
         $includesRecent = (! $to || $to->gte(now()->subDays(3)->startOfDay()))
             && (! $from || $from->lte(now()->endOfDay()));
 
-        [, $device] = $this->pickDevice();
-        if ($device && $includesRecent) {
-            $telemetryEvents = Telemetry::events($device, 25);
-            foreach ($telemetryEvents as $te) {
-                if (! $canViewSystem && ! in_array($te[1], ['lights', 'schedule'], true)) {
-                    continue;
+        if ($devices->isNotEmpty() && $includesRecent) {
+            $multi = $devices->count() > 1;
+            foreach ($devices as $dev) {
+                $telemetryEvents = Telemetry::events($dev, 15);
+                foreach ($telemetryEvents as $te) {
+                    if (! $canViewSystem && ! in_array($te[1], ['lights', 'schedule'], true)) {
+                        continue;
+                    }
+                    $events[] = [
+                        $te[0],
+                        $te[1],
+                        $multi ? "[{$dev->location}] {$te[2]}" : $te[2],
+                        $te[3],
+                        $dev,
+                    ];
                 }
-                $events[] = [
-                    $te[0],
-                    $te[1],
-                    $te[2],
-                    $te[3],
-                    $device,
-                ];
             }
         }
 
